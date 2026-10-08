@@ -21,9 +21,9 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
 
   const filteredReviews = allReviews.filter((r) => {
     if (filter === 'ALL') return true;
-    if (filter === 'NEEDS_REVIEW') return r.status === 'PENDING';
-    if (filter === 'RESOLVED') return r.status === 'RESOLVED' || r.status === 'REJECTED';
-    if (filter === 'CRITICAL') return r.confidence < 70;
+    if (filter === 'NEEDS_REVIEW') return r.status === 'PENDING' || r.status === 'NEEDS_REVIEW';
+    if (filter === 'RESOLVED') return r.status === 'APPROVED' || r.status === 'EDITED' || r.status === 'REJECTED';
+    if (filter === 'CRITICAL') return (r.aiConfidence || r.confidence || 60) < 70;
     return true;
   });
 
@@ -90,12 +90,12 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                     {item.extractedText}
                   </td>
                   <td className="py-3 px-3 font-mono font-bold text-amber-700">
-                    {item.confidence}%
+                    {item.aiConfidence || item.confidence}%
                   </td>
                   <td className="py-3 px-3">
                     <span
                       className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded ${
-                        item.status === 'PENDING'
+                        item.status === 'PENDING' || item.status === 'NEEDS_REVIEW'
                           ? 'bg-amber-100 text-amber-800'
                           : 'bg-emerald-100 text-emerald-800'
                       }`}
