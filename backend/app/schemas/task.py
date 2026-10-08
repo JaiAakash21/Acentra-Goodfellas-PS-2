@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 from typing import Any, Optional, Union, List
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.enums import DateType, InstructionType, IntegrityStatus, LintStatus, Priority, SafetyStatus
 import app.models.enums as m1_enums
@@ -25,6 +25,8 @@ class TaskStatus(str, Enum):
     ACTIVE = "ACTIVE"
     REJECTED = "REJECTED"
     ESCALATED = "ESCALATED"
+    # Member 1 terminal state (name taken by the Member 4 value above)
+    M1_COMPLETED = "COMPLETED"
 
 
 class TaskBase(BaseModel):
@@ -53,6 +55,23 @@ class TaskUpdate(BaseModel):
     requires_human_review: Optional[bool] = None
     assigned_role: Optional[str] = None
     due_date: Optional[str] = None
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalize_status_case(cls, v: Any) -> Any:
+        """Accept either vocabulary case-insensitively ('COMPLETED' == 'completed').
+
+        The web UI sends its own uppercase vocabulary (COMPLETED, PENDING, ...) while
+        Member 4 stores lowercase and Member 1 stores uppercase states. First match in
+        enum definition order wins, so lowercase Member 4 values stay canonical.
+        Unknown values fall through to enum validation (still a 422).
+        """
+        if isinstance(v, str):
+            needle = v.strip().lower()
+            for member in TaskStatus:
+                if member.value.lower() == needle:
+                    return member.value
+        return v
 
 
 class TaskRead(TaskBase):

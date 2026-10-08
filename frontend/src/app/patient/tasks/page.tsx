@@ -5,7 +5,11 @@ import { CheckSquare, Filter } from 'lucide-react';
 import { usePatient } from '@/contexts/PatientContext';
 import { TaskCard } from '@/components/patient/TaskCard';
 import { EvidenceDrawer } from '@/components/patient/EvidenceDrawer';
+import { ProviderModal } from '@/components/patient/ProviderModal';
 import { useLanguage } from '@/locales/LanguageContext';
+import { providerService } from '@/services/providerService';
+import { Provider } from '@/types/provider';
+import { CareTask } from '@/types/task';
 
 const filterOptions = ['ALL', 'PENDING', 'IN_PROGRESS', 'COMPLETED', 'NEEDS_REVIEW'] as const;
 type FilterType = (typeof filterOptions)[number];
@@ -15,6 +19,10 @@ export default function TasksPage() {
   const { t } = useLanguage();
   const [activeFilter, setActiveFilter] = useState<FilterType>('ALL');
   const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
+  
+  // Provider Modal State
+  const [providerId, setProviderId] = useState<string | null>(null);
+  const [selectedProviders, setSelectedProviders] = useState<Provider[]>([]);
 
   const filteredTasks = useMemo(() => {
     if (activeFilter === 'ALL') return tasks;
@@ -28,6 +36,31 @@ export default function TasksPage() {
     if (!targetTask) return;
     const nextStatus = targetTask.status === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
     await updateTaskStatus(taskId, nextStatus);
+  };
+
+  const handleOpenProviderModal = async (task: CareTask) => {
+    const allProviders = await providerService.getProviders();
+    
+    let filtered = allProviders;
+    if (task.type === 'TEST') {
+      filtered = allProviders.filter(p => 
+        (p.specialty || '').toLowerCase().includes('diagnostic') || 
+        (p.specialty || '').toLowerCase().includes('pathology') || 
+        (p.specialty || '').toLowerCase().includes('hematology') ||
+        (p.facility || '').toLowerCase().includes('diagnostic') ||
+        (p.name || '').toLowerCase().includes('lab')
+      );
+    } else if (task.type === 'APPOINTMENT' || task.type === 'FOLLOW_UP') {
+      filtered = allProviders.filter(p => 
+        (p.specialty || '').toLowerCase().includes('cardiology') ||
+        (p.specialty || '').toLowerCase().includes('physician')
+      );
+    }
+    
+    filtered.sort((a, b) => b.compatibility - a.compatibility);
+
+    setSelectedProviders(filtered);
+    setProviderId('open');
   };
 
   if (isLoading) {
@@ -81,7 +114,7 @@ export default function TasksPage() {
               key={task.id}
               task={task}
               onOpenEvidence={(id) => setEvidenceTaskId(id)}
-              onOpenProvider={() => undefined}
+              onOpenProvider={handleOpenProviderModal}
               onToggleStatus={handleToggleTaskStatus}
             />
           ))}
@@ -93,6 +126,13 @@ export default function TasksPage() {
         onClose={() => setEvidenceTaskId(null)}
         evidence={selectedEvidenceTask?.sourceEvidence || null}
         task={selectedEvidenceTask}
+      />
+      
+      <ProviderModal
+        isOpen={!!providerId}
+        onClose={() => setProviderId(null)}
+        providers={selectedProviders}
+        title={selectedProviders.length > 0 && (selectedProviders[0].specialty || '').toLowerCase().includes('cardio') ? 'Nearby Specialists & Clinics' : 'Nearby Diagnostic Centers'}
       />
     </div>
   );

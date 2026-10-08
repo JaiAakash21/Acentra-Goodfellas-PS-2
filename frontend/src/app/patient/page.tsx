@@ -33,7 +33,7 @@ export default function PatientDashboard() {
   // Modals & Drawers state
   const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
   const [providerId, setProviderId] = useState<string | null>(null);
-  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
+  const [selectedProviders, setSelectedProviders] = useState<Provider[]>([]);
   const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -62,10 +62,32 @@ export default function PatientDashboard() {
     );
   };
 
-  const handleOpenProviderModal = async (provId: string) => {
-    const prov = await providerService.getProviderById(provId);
-    setSelectedProvider(prov);
-    setProviderId(provId);
+  const handleOpenProviderModal = async (task: CareTask) => {
+    const allProviders = await providerService.getProviders();
+    
+    let filtered = allProviders;
+    if (task.type === 'TEST') {
+      // Strictly only show diagnostic, pathology, lab, or hematology centers for tests
+      filtered = allProviders.filter(p => 
+        (p.specialty || '').toLowerCase().includes('diagnostic') || 
+        (p.specialty || '').toLowerCase().includes('pathology') || 
+        (p.specialty || '').toLowerCase().includes('hematology') ||
+        (p.facility || '').toLowerCase().includes('diagnostic') ||
+        (p.name || '').toLowerCase().includes('lab')
+      );
+    } else if (task.type === 'APPOINTMENT' || task.type === 'FOLLOW_UP') {
+      // Show cardiologists and relevant clinics for appointments
+      filtered = allProviders.filter(p => 
+        (p.specialty || '').toLowerCase().includes('cardiology') ||
+        (p.specialty || '').toLowerCase().includes('physician')
+      );
+    }
+    
+    // Sort by compatibility highest first
+    filtered.sort((a, b) => b.compatibility - a.compatibility);
+
+    setSelectedProviders(filtered);
+    setProviderId('open'); // Keeps modal open flag
   };
 
   if (!patient) {
@@ -87,71 +109,62 @@ export default function PatientDashboard() {
   const activeEvidenceTask = tasks.find((t) => t.id === evidenceTaskId) || null;
 
   return (
-    <div className="flex min-h-screen bg-slate-100 font-sans">
-      {/* Sidebar Navigation */}
-      <Sidebar onOpenAssistant={() => setIsAssistantOpen(true)} />
+    <>
+      {/* Dashboard Main Workspace */}
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
+        {/* 1. Hero Patient Welcome Header */}
+        <PatientHeader
+          patient={patient}
+          onOpenAssistant={() => setIsAssistantOpen(true)}
+        />
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-        {/* Top Controls Header Bar */}
-        <TopBar patient={patient} />
+        {/* 2. Care Plan Progress Overview */}
+        <CarePlanProgress
+          completedCount={completedCount}
+          totalCount={totalSyntheticItems}
+          pendingCount={pendingCount}
+          underReviewCount={underReviewCount}
+          percentage={progressPercentage}
+        />
 
-        {/* Dashboard Main Workspace */}
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* 1. Hero Patient Welcome Header */}
-          <PatientHeader
-            patient={patient}
-            onOpenAssistant={() => setIsAssistantOpen(true)}
-          />
+        {/* 3. Critical Warning Banner */}
+        <CriticalWarnings patient={patient} tasks={tasks} />
 
-          {/* 2. Care Plan Progress Overview */}
-          <CarePlanProgress
-            completedCount={completedCount}
-            totalCount={totalSyntheticItems}
-            pendingCount={pendingCount}
-            underReviewCount={underReviewCount}
-            percentage={progressPercentage}
-          />
+        {/* 4. Follow-up Timeline */}
+        <FollowUpTimeline events={mockTimelineEvents} />
 
-          {/* 3. Critical Warning Banner */}
-          <CriticalWarnings patient={patient} tasks={tasks} />
-
-          {/* 4. Follow-up Timeline */}
-          <FollowUpTimeline events={mockTimelineEvents} />
-
-          {/* 5. Main 2-Column Content Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Main Column: Actionable Tasks (8 Cols) */}
-            <div className="lg:col-span-8 space-y-6">
-              <TaskSection
-                tasks={tasks}
-                onOpenEvidence={(id) => setEvidenceTaskId(id)}
-                onOpenProvider={handleOpenProviderModal}
-                onToggleStatus={handleToggleTaskStatus}
-              />
-            </div>
-
-            {/* Right Sidebar Column: Mini Calendar & Today's Checklist (4 Cols) */}
-            <div className="lg:col-span-4 space-y-6">
-              {/* Mini Calendar */}
-              <MiniCalendar
-                selectedDate={selectedDate}
-                onSelectDate={(date) => setSelectedDate(date)}
-                tasks={tasks}
-              />
-
-              {/* Tasks for Clicked Date */}
-              <TasksForDate selectedDate={selectedDate} tasks={tasks} />
-
-              {/* Today's Tasks Checklist */}
-              <TodaysTasks
-                tasks={tasks}
-                onToggleStatus={handleToggleTaskStatus}
-                onOpenEvidence={(id) => setEvidenceTaskId(id)}
-              />
-            </div>
+        {/* 5. Main 2-Column Content Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Main Column: Actionable Tasks (8 Cols) */}
+          <div className="lg:col-span-8 space-y-6">
+            <TaskSection
+              tasks={tasks}
+              onOpenEvidence={(id) => setEvidenceTaskId(id)}
+              onOpenProvider={handleOpenProviderModal}
+              onToggleStatus={handleToggleTaskStatus}
+            />
           </div>
-        </main>
+
+          {/* Right Sidebar Column: Mini Calendar & Today's Checklist (4 Cols) */}
+          <div className="lg:col-span-4 space-y-6">
+            {/* Mini Calendar */}
+            <MiniCalendar
+              selectedDate={selectedDate}
+              onSelectDate={(date) => setSelectedDate(date)}
+              tasks={tasks}
+            />
+
+            {/* Tasks for Clicked Date */}
+            <TasksForDate selectedDate={selectedDate} tasks={tasks} />
+
+            {/* Today's Tasks Checklist */}
+            <TodaysTasks
+              tasks={tasks}
+              onToggleStatus={handleToggleTaskStatus}
+              onOpenEvidence={(id) => setEvidenceTaskId(id)}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Modals & Drawers */}
@@ -165,13 +178,14 @@ export default function PatientDashboard() {
       <ProviderModal
         isOpen={!!providerId}
         onClose={() => setProviderId(null)}
-        provider={selectedProvider}
+        providers={selectedProviders}
+        title={selectedProviders.length > 0 && (selectedProviders[0].specialty || '').toLowerCase().includes('cardio') ? 'Nearby Specialists & Clinics' : 'Nearby Diagnostic Centers'}
       />
 
       <AssistantModal
         isOpen={isAssistantOpen}
         onClose={() => setIsAssistantOpen(false)}
       />
-    </div>
+    </>
   );
 }

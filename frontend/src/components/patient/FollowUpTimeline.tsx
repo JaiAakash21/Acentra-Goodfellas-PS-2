@@ -82,9 +82,32 @@ export const FollowUpTimeline: React.FC<FollowUpTimelineProps> = ({ events }) =>
                   )}
                 </div>
 
-                {/* Date Label */}
-                <div className="mt-3 text-xs font-bold text-slate-800">
-                  {event.date.split('-').slice(1).reverse().join(' ')}
+                {/* Date and Time Label */}
+                <div className="mt-3 flex flex-col items-center">
+                  <div className="text-xs font-bold text-slate-800">
+                    {(() => {
+                      try {
+                        const d = new Date(event.date);
+                        if (isNaN(d.getTime())) return event.date;
+                        return new Intl.DateTimeFormat('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric'
+                        }).format(d);
+                      } catch (e) {
+                        return event.date;
+                      }
+                    })()}
+                  </div>
+                  {event.date.includes('T') && (
+                    <div className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                      {new Date(event.date).toLocaleTimeString('en-US', {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        hour12: true
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Event Title */}

@@ -79,7 +79,7 @@ export default function TimelinePage() {
             <CalendarCheck2 className="w-5 h-5 text-emerald-600" />
             <h2 className="text-lg font-bold text-slate-900">Completed</h2>
           </div>
-          {completedEvents.length === 0 ? <p className="text-sm text-slate-500">No completed follow-up events yet.</p> : <ul className="space-y-2">{completedEvents.map((event) => <li key={event.id} className="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-sm text-slate-700">{event.title}</li>)}</ul>}
+          {completedEvents.length === 0 ? <p className="text-sm text-slate-500">No completed follow-up events yet.</p> : <ul className="space-y-2">{completedEvents.map((event) => <li key={event.id} className="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-sm text-slate-700 font-semibold">{event.title} <span className="block text-xs text-emerald-600/80 font-normal mt-1">{new Date(event.date).toLocaleDateString()}</span></li>)}</ul>}
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
@@ -87,7 +87,7 @@ export default function TimelinePage() {
             <Clock3 className="w-5 h-5 text-cyan-600" />
             <h2 className="text-lg font-bold text-slate-900">Pending</h2>
           </div>
-          {pendingEvents.length === 0 ? <p className="text-sm text-slate-500">{t.noFollowUpTasks}</p> : <ul className="space-y-2">{pendingEvents.map((event) => <li key={event.id} className="rounded-xl bg-cyan-50 border border-cyan-100 p-3 text-sm text-slate-700">{event.title}</li>)}</ul>}
+          {pendingEvents.length === 0 ? <p className="text-sm text-slate-500">{t.noFollowUpTasks}</p> : <ul className="space-y-2">{pendingEvents.map((event) => <li key={event.id} className="rounded-xl bg-cyan-50 border border-cyan-100 p-3 text-sm text-slate-700 font-semibold">{event.title} <span className="block text-xs text-cyan-600/80 font-normal mt-1">{new Date(event.date).toLocaleDateString()}</span></li>)}</ul>}
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
@@ -95,7 +95,7 @@ export default function TimelinePage() {
             <Stethoscope className="w-5 h-5 text-amber-600" />
             <h2 className="text-lg font-bold text-slate-900">Under Review</h2>
           </div>
-          {reviewEvents.length === 0 ? <p className="text-sm text-slate-500">No items are currently under review.</p> : <ul className="space-y-2">{reviewEvents.map((event) => <li key={event.id} className="rounded-xl bg-amber-50 border border-amber-100 p-3 text-sm text-slate-700">{event.title}</li>)}</ul>}
+          {reviewEvents.length === 0 ? <p className="text-sm text-slate-500">No items are currently under review.</p> : <ul className="space-y-2">{reviewEvents.map((event) => <li key={event.id} className="rounded-xl bg-amber-50 border border-amber-100 p-3 text-sm text-slate-700 font-semibold">{event.title} <span className="block text-xs text-amber-600/80 font-normal mt-1">{new Date(event.date).toLocaleDateString()}</span></li>)}</ul>}
         </div>
       </div>
     </div>

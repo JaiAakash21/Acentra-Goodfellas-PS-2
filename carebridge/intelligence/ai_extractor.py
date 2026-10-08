@@ -372,7 +372,7 @@ class RealLLMExtractor(BaseLLMExtractor):
 def get_llm_extractor() -> BaseLLMExtractor:
     # 1. Prefer Gemini API key if present
     gemini_key = os.environ.get("GEMINI_API_KEY")
-    if gemini_key and not gemini_key.startswith("AQ."):
+    if gemini_key:
         # Check if user provided standard AIza... Gemini key or API key string
         try:
             return GeminiLLMExtractor(api_key=gemini_key)

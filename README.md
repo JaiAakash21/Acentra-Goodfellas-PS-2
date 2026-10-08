@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # CareBridge
 
 > **Agentic Hospital Discharge & Follow-up Coordinator**  

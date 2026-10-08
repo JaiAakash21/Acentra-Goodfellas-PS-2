@@ -1,19 +1,48 @@
 'use client';
 
-import React from 'react';
-import { CalendarCheck2, ClipboardList, Stethoscope } from 'lucide-react';
+import React, { useState } from 'react';
+import { CalendarCheck2, ClipboardList, Stethoscope, MapPin } from 'lucide-react';
 import { usePatient } from '@/contexts/PatientContext';
 import { useLanguage } from '@/locales/LanguageContext';
+import { ProviderModal } from '@/components/patient/ProviderModal';
+import { providerService } from '@/services/providerService';
+import { Provider } from '@/types/provider';
+import { CareTask } from '@/types/task';
 
 export default function TestsAppointmentsPage() {
   const { tasks, isLoading, error } = usePatient();
   const { t } = useLanguage();
+  
+  const [providerId, setProviderId] = useState<string | null>(null);
+  const [selectedProviders, setSelectedProviders] = useState<Provider[]>([]);
 
   const appointments = tasks.filter((task) => task.type === 'APPOINTMENT');
   const tests = tasks.filter((task) => task.type === 'TEST');
   const completedItems = tasks.filter(
     (task) => (task.type === 'APPOINTMENT' || task.type === 'TEST') && task.status === 'COMPLETED'
   );
+
+  const handleOpenProviderModal = async (task: CareTask) => {
+    const allProviders = await providerService.getProviders();
+    let filtered = allProviders;
+    if (task.type === 'TEST') {
+      filtered = allProviders.filter(p => 
+        (p.specialty || '').toLowerCase().includes('diagnostic') || 
+        (p.specialty || '').toLowerCase().includes('pathology') || 
+        (p.specialty || '').toLowerCase().includes('hematology') ||
+        (p.facility || '').toLowerCase().includes('diagnostic') ||
+        (p.name || '').toLowerCase().includes('lab')
+      );
+    } else if (task.type === 'APPOINTMENT' || task.type === 'FOLLOW_UP') {
+      filtered = allProviders.filter(p => 
+        (p.specialty || '').toLowerCase().includes('cardiology') ||
+        (p.specialty || '').toLowerCase().includes('physician')
+      );
+    }
+    filtered.sort((a, b) => b.compatibility - a.compatibility);
+    setSelectedProviders(filtered);
+    setProviderId('open');
+  };
 
   if (isLoading) {
     return <div className="min-h-[60vh] flex items-center justify-center text-slate-500">Loading appointments and tests...</div>;
@@ -23,7 +52,7 @@ export default function TestsAppointmentsPage() {
     return <div className="min-h-[60vh] flex items-center justify-center text-red-600">{error}</div>;
   }
 
-  const renderCardList = (items: typeof tasks, emptyText: string) => {
+  const renderCardList = (items: CareTask[], emptyText: string) => {
     if (items.length === 0) {
       return <p className="text-sm text-slate-500">{emptyText}</p>;
     }
@@ -44,11 +73,25 @@ export default function TestsAppointmentsPage() {
               {task.location && <div>{task.location}</div>}
               {task.doctorName && <div>{task.doctorName}</div>}
             </div>
-            {task.sourceEvidence && (
-              <div className="mt-3 text-[11px] text-slate-500 border-t border-slate-200 pt-2">
-                {task.sourceEvidence.sourceDocument}
-              </div>
-            )}
+            
+            <div className="mt-4 pt-3 border-t border-slate-200 flex flex-col gap-2">
+              {task.sourceEvidence && (
+                <div className="text-[11px] text-slate-500">
+                  {task.sourceEvidence.sourceDocument}
+                </div>
+              )}
+              {task.providerId && (
+                <button
+                  onClick={() => handleOpenProviderModal(task)}
+                  className="text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5 w-fit"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-cyan-600" />
+                  <span className="truncate max-w-[200px]">
+                    {t.nearbyProvider} {task.doctorName ? `- ${task.doctorName}` : ''}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -89,6 +132,13 @@ export default function TestsAppointmentsPage() {
           {renderCardList(completedItems, t.noPastItems)}
         </div>
       </div>
+
+      <ProviderModal
+        isOpen={!!providerId}
+        onClose={() => setProviderId(null)}
+        providers={selectedProviders}
+        title={selectedProviders.length > 0 && (selectedProviders[0].specialty || '').toLowerCase().includes('cardio') ? 'Nearby Specialists & Clinics' : 'Nearby Diagnostic Centers'}
+      />
     </div>
   );
 }

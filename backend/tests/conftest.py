@@ -12,6 +12,9 @@ if root_dir not in sys.path:
 os.environ["STORE_BACKEND"] = "memory"
 os.environ["AUTH_MODE"] = "dev"
 os.environ["VOICE_WEBHOOK_KEY"] = "test-key"
+# Provider credential is a gitignored secret (.env). Tests must not depend on it:
+# supply a placeholder so live-path code reaches the (mocked) provider call.
+os.environ.setdefault("VOICE_CALL_API_ID", "test-provider-api-id")
 
 import pytest
 from fastapi.testclient import TestClient
