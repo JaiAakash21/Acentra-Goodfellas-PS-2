@@ -1,0 +1,2 @@
+import src from "IMAGE";
+export default { src, width: 48, height: 48 }

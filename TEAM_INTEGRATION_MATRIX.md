@@ -1,0 +1,48 @@
+# CAREBRIDGE — FULL TEAM INTEGRATION MATRIX
+
+**Project**: CareBridge — Agentic Hospital Discharge & Follow-up Coordinator  
+**Integration Branch**: `jk-branch` (Member 4 Integration Workspace)  
+**Date**: 2026-10-08  
+
+---
+
+## 1. Architectural Authority Principles
+
+1. **Canonical Operational Store**: Firebase Firestore is the **single source of truth** for all operational state (`cases`, `tasks`, `reviews`, `instructions`, `execution_history`, `audit_log`, `providers`, `knowledge`). PostgreSQL models are preserved only as future relational analytics scaffolding and are strictly excluded from runtime operations.
+2. **Orchestration Authority**: Member 1's LangGraph and deterministic 10-step pipeline (`document_extractor` -> `instruction_extractor` -> `actionability_gate` -> `safety_gate` -> `task_planner` -> `provider_matcher` -> `patient_rewrite` -> `integrity_check` -> `human_review` -> `state_updater`) and state machine govern workflow execution.
+3. **Intelligence Authority**: Member 2's document extraction (PyMuPDF) and clinical linting/actionability engine in `carebridge/intelligence` power structured instruction extraction and evidence grounding.
+4. **Presentation Layer**: Member 3's Next.js App Router UI (`frontend/src/`) provides patient, coordinator, and review views with multi-lingual support (`en`, `ta`, `hi`).
+5. **Security & Persistence Authority**: Member 4's Firebase Admin SDK, RBAC enforcement (`PATIENT`, `COORDINATOR`, `REVIEWER`, `ADMIN`), patient data isolation, append-only audit trail, and `firestore.rules` secure all operations.
+
+---
+
+## 2. Integration Matrix
+
+| Area | Member | Source Branch | Existing Implementation | Integration Target | Conflict | Decision |
+| :--- | :---: | :--- | :--- | :--- | :--- | :--- |
+| **Backend Core & Main Entrypoint** | M1 & M4 | `origin/AbiAbi`<br>`origin/jk-branch` | M1 has `app/main.py` with custom error handlers & router mounts.<br>M4 has `backend/app/main.py` with lifespan initializing Firebase / InMemory mock. | `backend/app/main.py` | Both define FastAPI app and lifespan/middleware | **MERGE**: Keep M4's robust Firebase initialization & health check lifespan while mounting M1's orchestration routers alongside M4's `/api/v1` routes. |
+| **Persistence Store & Firestore** | M1 & M4 | `origin/AbiAbi`<br>`origin/jk-branch` | M1 has atomic `store.py` (`MemoryStore` & `FirestoreStore` with transactions).<br>M4 has `backend/app/integrations/firebase.py` (`InMemoryFirestore` & `firebase-admin`). | `backend/app/store.py`<br>`backend/app/integrations/firebase.py` | Different wrapper methods around Firestore | **ADAPT**: Bridge M1's `store.py` to use M4's canonical Firestore client and mock. This allows M1's atomic transactions to commit directly to canonical Firestore. |
+| **Orchestration & State Machine** | M1 | `origin/AbiAbi` | `app/orchestration/graph.py`, `states.py`, `transitions.py`, `services/gates.py`, `services/case_state.py` | `backend/app/orchestration/`<br>`backend/app/services/` | None. M4 had a scaffold. M1 provides full 10-step pipeline. | **KEEP**: Member 1 is the sole orchestration authority. Integrate M1's complete orchestration package. |
+| **AI / Document Extraction & Linting** | M2 | `origin/k-branch` | `carebridge/intelligence/` (PyMuPDF `extraction.py`, `ai_extractor.py`, `linter.py`, `models.py`, `service.py`) | `backend/app/intelligence/` & `carebridge/intelligence/` | M1 has basic regex extraction in `services/extraction.py`. M2 has PyMuPDF + clinical linter + golden demo extraction. | **MERGE**: Connect M2's `analyze_document` into M1's `document_extractor` and `instruction_extractor` pipeline nodes in `backend/app/orchestration/graph.py`. |
+| **Instruction Evidence & Citations** | M2 & M4 | `origin/k-branch`<br>`origin/jk-branch` | M2 captures `source_page`, `source_span`, `actionability`, `clinical_sensitivity`.<br>M4 created `InstructionCreate` with `source_document`, `evidence_text`. | `backend/app/schemas/instruction.py` | Matching schema fields | **MERGE**: Harmonize instruction schemas to retain both M2's verbatim spans/confidence and M4's document references. |
+| **Case & Task APIs** | M1 & M4 | `origin/AbiAbi`<br>`origin/jk-branch` | M1 routes: `/cases`, `/tasks` with `store.py`.<br>M4 routes: `/api/v1/cases`, `/api/v1/tasks` with patient isolation and review guards. | `backend/app/api/` & `backend/app/routes/` | Route prefixes (`/` vs `/api/v1`) | **MERGE**: Expose unified endpoints supporting both `/api/v1/...` and top-level paths for backwards compatibility with M3 frontend. |
+| **Clinical Review Workflow** | M1 & M4 | `origin/AbiAbi`<br>`origin/jk-branch` | M1 has `review_service.py` (`approve`, `reject`, `edit`).<br>M4 has `reviews.py` requiring `REVIEWER` or `ADMIN` role. | `backend/app/services/review_service.py`<br>`backend/app/api/reviews.py` | Both enforce human-in-the-loop review | **MERGE**: Retain M4's strict RBAC role check while using M1's review resolution and task state advancement logic. |
+| **Telephony Voice Callback** | M1 & M4 | `origin/AbiAbi`<br>`origin/jk-branch` | M1 has `voice_service.py` & `routes/voice.py` (`POST /tasks/{id}/voice-callback`).<br>M4 tested all 6 outcomes in `voice_callback.py`. | `backend/app/api/voice_callback.py`<br>`backend/app/services/voice_service.py` | Same 6 outcomes (`CONFIRMED`, `NO_ANSWER`, `ADMIN_BLOCKER`, `CLINICAL_QUESTION`, `RESCHEDULE_REQUEST`, `DECLINED`) | **MERGE**: Unify voice callback logic to update task status, record execution event, and write append-only audit log. |
+| **Execution Summary & Timeline** | M1 & M4 | `origin/AbiAbi`<br>`origin/jk-branch` | M1 has `execution_service.py` & `timeline`.<br>M4 has `execution_summary_service.py`. | `backend/app/services/execution_service.py` | Similar aggregation logic | **MERGE**: Combine event logging and summary aggregations matching Firestore records. |
+| **Provider Directory & Matching** | M1 & M4 | `origin/AbiAbi`<br>`origin/jk-branch` | M1 has `provider_service.py` & `routes/providers.py`.<br>M4 has synthetic provider directory in `providers.py`. | `backend/app/services/provider_service.py` | Complementary synthetic provider data | **KEEP & MERGE**: Keep M1's provider matching algorithm and M4's `/match/suggest` endpoints. |
+| **CareBridge Wiki / Knowledge** | M4 | `origin/jk-branch` | M4 has `backend/app/api/knowledge.py` and `services/knowledge_service.py` linking document IDs without Neo4j. | `backend/app/api/knowledge.py` | None (M1/M2 don't have knowledge API). | **KEEP**: Preserve M4's CareBridge Wiki implementation. |
+| **Audit Trail Immutability** | M1 & M4 | `origin/AbiAbi`<br>`origin/jk-branch` | M1 has append-only `audit_op` in `store.py`.<br>M4 has `audit_service.py` with HTTP 405 on mutations. | `backend/app/services/audit_service.py` | None. Highly aligned. | **KEEP & MERGE**: All workflow transitions emit audit records; mutating/deleting is strictly blocked. |
+| **Frontend Application** | M3 | `origin/krithik` | Next.js App Router application with `Sidebar`, `PatientHeader`, `CarePlanProgress`, `CriticalWarnings`, `FollowUpTimeline`, `TaskSection`, `MiniCalendar`, `EvidenceDrawer`, `ProviderModal`, `AssistantModal`, and multi-language support. | `frontend/src/` | Missing uncompiled files due to git commit omission; 100% recovered from Turbopack source maps. | **KEEP & ADAPT**: Restore full source code in `frontend/`, create `package.json`, configure Tailwind and TypeScript, and wire mock services to FastAPI backend. |
+| **Frontend Services to Backend API** | M3 | `origin/krithik` | M3 uses `src/services/taskService.ts`, `patientService.ts`, `providerService.ts` with local mock state. | `frontend/src/services/` | Frontend mock data vs backend REST endpoints | **ADAPT**: Upgrade frontend services to fetch from FastAPI `/api/v1` and fall back gracefully to synthetic demo data when backend is offline. |
+| **Security Rules** | M4 | `origin/jk-branch` | M4's `firestore.rules` restricting patient reads to own cases, requiring coordinator for task creation, reviewer for reviews, and immutable audit logs. | `firestore.rules` | None | **KEEP**: Member 4 is security authority. |
+| **Automated Tests** | All | All branches | M1 has 6 test files (`test_gates`, `test_rbac`, `test_reviews`, `test_tasks`, `test_transitions`, `test_voice`).<br>M2 has 3 test files (`test_extractor`, `test_linter`, `test_service`).<br>M4 has 2 test files (`test_scaffold`, `test_health`) + `scripts/verify_acceptance.py`. | `backend/tests/` & `tests/` | None. All test complementary functionality. | **KEEP ALL**: All test suites must run and pass. |
+
+---
+
+## 3. Execution Strategy
+
+1. **Step 1 (Member 1 Integration)**: Bring Member 1's `store.py`, `orchestration/`, `services/`, `models/`, `routes/`, and `tests/` into `backend/app/`. Harmonize `store.py` with canonical Firestore. Run pytest.
+2. **Step 2 (Member 2 Integration)**: Bring Member 2's `carebridge/intelligence/` into the project. Wire `analyze_document` into Member 1's `run_pipeline` so real PDF document analysis feeds the state machine. Run intelligence tests.
+3. **Step 3 (Member 3 Integration)**: Restore Member 3's complete Next.js frontend into `frontend/` (`src/app/`, `src/components/`, `src/locales/`, `src/services/`, `src/data/`, `src/types/`). Configure `package.json`, Tailwind, and connect `taskService`, `patientService`, `providerService` to FastAPI `/api/v1` endpoints.
+4. **Step 4 (End-to-End Verification)**: Run complete test suites (`pytest`), verify frontend build (`npm run build`), test end-to-end synthetic flows.
+5. **Step 5 (Final Report & Commit)**: Generate `CAREBRIDGE_FULL_TEAM_INTEGRATION_REPORT.md` and commit to `jk-branch`.

@@ -35,6 +35,11 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
     
+    # Store Backend & Auth Mode (Member 1 & Member 4)
+    STORE_BACKEND: str = "memory"
+    AUTH_MODE: str = "dev"
+    VOICE_WEBHOOK_KEY: str = "test-key"
+
     # Database Configuration (PostgreSQL preserved for offline analytics/archival only)
     POSTGRES_ANALYTICS_ENABLED: bool = False
     DATABASE_URL: str = os.getenv(
@@ -67,5 +72,38 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
+    @property
+    def store_backend(self) -> str:
+        env_val = os.getenv("STORE_BACKEND")
+        if env_val:
+            return env_val.lower()
+        return "firestore" if self.FIREBASE_ENABLED else "memory"
+
+    @property
+    def project_id(self) -> str:
+        return self.FIREBASE_PROJECT_ID
+
+    @property
+    def credentials_path(self) -> str:
+        return self.FIREBASE_CREDENTIALS_PATH or os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or ""
+
+    @property
+    def auth_mode(self) -> str:
+        return os.getenv("AUTH_MODE", self.AUTH_MODE).lower()
+
+    @property
+    def voice_webhook_key(self) -> str:
+        return os.getenv("VOICE_WEBHOOK_KEY", self.VOICE_WEBHOOK_KEY)
+
+    @property
+    def cors_origins(self) -> List[str]:
+        if isinstance(self.CORS_ORIGINS, list):
+            return self.CORS_ORIGINS
+        return [self.CORS_ORIGINS]
+
 
 settings = Settings()
+
+
+def get_settings() -> Settings:
+    return settings

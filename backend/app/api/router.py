@@ -10,6 +10,7 @@ from backend.app.api.voice_callback import router as voice_callback_router
 from backend.app.api.knowledge import router as knowledge_router
 from backend.app.api.firebase_health import router as firebase_health_router
 from backend.app.api.instructions import router as instructions_router
+from backend.app.api.intelligence import router as intelligence_router
 
 api_router = APIRouter()
 
@@ -27,3 +28,4 @@ api_router.include_router(execution_summary_router)
 api_router.include_router(voice_callback_router)
 api_router.include_router(knowledge_router)
 api_router.include_router(firebase_health_router)
+api_router.include_router(intelligence_router)
