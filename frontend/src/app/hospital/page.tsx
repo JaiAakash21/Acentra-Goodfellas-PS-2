@@ -53,10 +53,10 @@ export default function HospitalPage() {
 
   const selectedCase = cases.find((c) => c.id === selectedCaseId) || cases[0];
 
-  const handleRunPipeline = async () => {
+  const handleRunPipeline = async (customSummaryText?: string) => {
     if (!selectedCase) return;
     setIsPipelineRunning(true);
-    await hospitalService.runAgentPipeline(selectedCase.id, (steps) => {
+    await hospitalService.runAgentPipeline(selectedCase.id, customSummaryText, (steps) => {
       setCases((prev) =>
         prev.map((c) => (c.id === selectedCase.id ? { ...c, workflowSteps: steps } : c))
       );

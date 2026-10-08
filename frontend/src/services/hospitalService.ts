@@ -191,9 +191,13 @@ export const hospitalService = {
 
   async runAgentPipeline(
     caseId: string,
+    customSummaryText?: string,
     onStepUpdate?: (steps: AgentWorkflowStep[]) => void
   ): Promise<HospitalCase> {
     const targetCase = casesDatabase.find((c) => c.id === caseId) || casesDatabase[0];
+    const activeSummaryText = customSummaryText || targetCase.rawSummaryText;
+    targetCase.rawSummaryText = activeSummaryText;
+
     let steps: AgentWorkflowStep[] = targetCase.workflowSteps.map((s) => ({ ...s, status: 'PENDING' }));
 
     for (let i = 0; i < steps.length; i++) {
@@ -207,8 +211,8 @@ export const hospitalService = {
 
     // Direct write to Firestore collection 'Summary' -> document 'Patient' -> field 'Summary'
     try {
-      if (targetCase.rawSummaryText) {
-        await setDoc(doc(db, 'Summary', 'Patient'), { Summary: targetCase.rawSummaryText }, { merge: true });
+      if (activeSummaryText) {
+        await setDoc(doc(db, 'Summary', 'Patient'), { Summary: activeSummaryText }, { merge: true });
       }
     } catch (e) {
       console.warn('[HospitalService] Firestore Summary/Patient write warning:', e);
@@ -219,12 +223,12 @@ export const hospitalService = {
         method: 'POST',
         body: JSON.stringify({
           case_id: caseId,
-          text: targetCase.rawSummaryText,
+          text: activeSummaryText,
         }),
       });
       await apiFetch(`/tasks/generate-from-summary`, {
         method: 'POST',
-        body: JSON.stringify({ text: targetCase.rawSummaryText }),
+        body: JSON.stringify({ text: activeSummaryText }),
       });
     } catch (err) {
       console.warn('[HospitalService] Live Gemini pipeline API trigger notice:', err);
