@@ -1,0 +1,154 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Sidebar } from '@/components/patient/Sidebar';
+import { TopBar } from '@/components/patient/TopBar';
+import { PatientHeader } from '@/components/patient/PatientHeader';
+import { CarePlanProgress } from '@/components/patient/CarePlanProgress';
+import { CriticalWarnings } from '@/components/patient/CriticalWarnings';
+import { FollowUpTimeline } from '@/components/patient/FollowUpTimeline';
+import { TaskSection } from '@/components/patient/TaskSection';
+import { MiniCalendar } from '@/components/patient/MiniCalendar';
+import { TasksForDate } from '@/components/patient/TasksForDate';
+import { TodaysTasks } from '@/components/patient/TodaysTasks';
+import { EvidenceDrawer } from '@/components/patient/EvidenceDrawer';
+import { ProviderModal } from '@/components/patient/ProviderModal';
+import { AssistantModal } from '@/components/patient/AssistantModal';
+
+import { patientService } from '@/services/patientService';
+import { taskService } from '@/services/taskService';
+import { providerService } from '@/services/providerService';
+import { mockTimelineEvents } from '@/data/mockTimeline';
+
+import { Patient } from '@/types/patient';
+import { CareTask } from '@/types/task';
+import { Provider } from '@/types/provider';
+
+export default function PatientDashboardView() {
+  const [patient, setPatient] = useState<Patient | null>(null);
+  const [tasks, setTasks] = useState<CareTask[]>([]);
+  const [selectedDate, setSelectedDate] = useState<string>('2026-10-08');
+
+  const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
+  const [providerId, setProviderId] = useState<string | null>(null);
+  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
+  const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    async function loadDashboard() {
+      const patientData = await patientService.getPatientProfile('SYN-PAT-001');
+      const taskList = await taskService.getTasks('SYN-PAT-001');
+      setPatient(patientData);
+      setTasks(taskList);
+    }
+    loadDashboard();
+  }, []);
+
+  const handleToggleTaskStatus = async (taskId: string) => {
+    const targetTask = tasks.find((t) => t.id === taskId);
+    if (!targetTask) return;
+
+    const newStatus = targetTask.status === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
+    await taskService.updateTaskStatus(taskId, newStatus);
+
+    setTasks((prev) =>
+      prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
+    );
+  };
+
+  const handleOpenProviderModal = async (provId: string) => {
+    const prov = await providerService.getProviderById(provId);
+    setSelectedProvider(prov);
+    setProviderId(provId);
+  };
+
+  if (!patient) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-900 text-cyan-400 font-bold">
+        Loading Patient Care Plan...
+      </div>
+    );
+  }
+
+  const completedCount = tasks.filter((t) => t.status === 'COMPLETED').length;
+  const underReviewCount = tasks.filter((t) => t.status === 'NEEDS_REVIEW').length;
+  const totalSyntheticItems = 31;
+  const pendingCount = totalSyntheticItems - completedCount - underReviewCount;
+  const progressPercentage = Math.round((completedCount / totalSyntheticItems) * 100);
+
+  const activeEvidenceTask = tasks.find((t) => t.id === evidenceTaskId) || null;
+
+  return (
+    <div className="flex min-h-screen bg-slate-100 font-sans">
+      <Sidebar onOpenAssistant={() => setIsAssistantOpen(true)} />
+
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+        <TopBar patient={patient} />
+
+        <main className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
+          <PatientHeader
+            patient={patient}
+            onOpenAssistant={() => setIsAssistantOpen(true)}
+          />
+
+          <CarePlanProgress
+            completedCount={completedCount}
+            totalCount={totalSyntheticItems}
+            pendingCount={pendingCount}
+            underReviewCount={underReviewCount}
+            percentage={progressPercentage}
+          />
+
+          <CriticalWarnings />
+
+          <FollowUpTimeline events={mockTimelineEvents} />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-8 space-y-6">
+              <TaskSection
+                tasks={tasks}
+                onOpenEvidence={(id) => setEvidenceTaskId(id)}
+                onOpenProvider={handleOpenProviderModal}
+                onToggleStatus={handleToggleTaskStatus}
+              />
+            </div>
+
+            <div className="lg:col-span-4 space-y-6">
+              <MiniCalendar
+                selectedDate={selectedDate}
+                onSelectDate={(date) => setSelectedDate(date)}
+                tasks={tasks}
+              />
+
+              <TasksForDate selectedDate={selectedDate} tasks={tasks} />
+
+              <TodaysTasks
+                tasks={tasks}
+                onToggleStatus={handleToggleTaskStatus}
+                onOpenEvidence={(id) => setEvidenceTaskId(id)}
+              />
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <EvidenceDrawer
+        isOpen={!!evidenceTaskId}
+        onClose={() => setEvidenceTaskId(null)}
+        evidence={activeEvidenceTask?.sourceEvidence || null}
+        task={activeEvidenceTask}
+      />
+
+      <ProviderModal
+        isOpen={!!providerId}
+        onClose={() => setProviderId(null)}
+        provider={selectedProvider}
+      />
+
+      <AssistantModal
+        isOpen={isAssistantOpen}
+        onClose={() => setIsAssistantOpen(false)}
+      />
+    </div>
+  );
+}
