@@ -28,6 +28,21 @@ def get_current_user(
         token = authorization.split("Bearer ")[1].strip()
 
     if token:
+<<<<<<< HEAD
+=======
+        if token.startswith("mock:"):
+            parts = token.split(":")
+            role_str = parts[1] if len(parts) > 1 else "COORDINATOR"
+            user_id = parts[2] if len(parts) > 2 else (x_user_id or "dev-user")
+            role = Role.from_str(role_str or x_user_role or "COORDINATOR")
+            patient_id = x_patient_id or (user_id if role == Role.PATIENT else None)
+            return CurrentUser(
+                user_id=user_id,
+                role=role,
+                email=f"{role.value.lower()}@carebridge.local",
+                patient_id=patient_id,
+            )
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
         try:
             claims = verify_firebase_id_token(token)
             uid = claims.get("uid") or claims.get("user_id") or "unknown"

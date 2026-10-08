@@ -19,7 +19,11 @@ import { useLanguage } from '@/locales/LanguageContext';
 interface TaskCardProps {
   task: CareTask;
   onOpenEvidence: (taskId: string) => void;
+<<<<<<< HEAD
   onOpenProvider: (task: CareTask) => void;
+=======
+  onOpenProvider: (providerId: string) => void;
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
   onToggleStatus: (taskId: string) => void;
 }
 
@@ -172,6 +176,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           {/* Nearby Provider Button */}
           {task.providerId && (
             <button
+<<<<<<< HEAD
               onClick={() => onOpenProvider(task)}
               className="text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5"
             >
@@ -179,6 +184,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               <span className="truncate max-w-[150px]">
                 {t.nearbyProvider} {task.doctorName ? `- ${task.doctorName}` : ''}
               </span>
+=======
+              onClick={() => onOpenProvider(task.providerId!)}
+              className="text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5"
+            >
+              <MapPin className="w-3.5 h-3.5 text-slate-500" />
+              <span>{t.nearbyProvider}</span>
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
             </button>
           )}
         </div>

@@ -126,6 +126,7 @@ def generate_tasks_from_summary(
         firestore_client.save_patient_summary(payload.text)
 
     if not summary_text or len(summary_text.strip()) == 0:
+<<<<<<< HEAD
         summary_text = (
             "Patient is discharged on Tab Aspirin 75mg daily in morning after food. "
             "Follow-up appointment with Dr. Sharma in Cardiology OPD on 2026-10-18 at 10:00 AM. "
@@ -134,6 +135,14 @@ def generate_tasks_from_summary(
             "Maintain low-sodium diet (<2g/day) and light 15-min walks daily. "
             "WARNING: Seek immediate ER if chest pain, shortness of breath, or fever > 101F occurs."
         )
+=======
+        return {
+            "success": False,
+            "count": 0,
+            "tasks": [],
+            "message": "No discharge summary text found in Firestore. Please ingest a summary on the Hospital Dashboard first."
+        }
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
     pages = [ExtractedPage(page_number=1, text=summary_text)]
     case_id = "case-patient-001"
@@ -144,20 +153,43 @@ def generate_tasks_from_summary(
 
     for idx, inst in enumerate(instructions):
         t_id = f"task-gen-{idx + 1}-{uuid.uuid4().hex[:4]}"
+<<<<<<< HEAD
         t_type = (inst.category or "OTHER").upper()
         if t_type not in ("MEDICATION", "APPOINTMENT", "TEST", "WOUND_CARE", "REHABILITATION", "DIET", "WARNING"):
+=======
+        inst_type_str = inst.type.value if hasattr(inst.type, 'value') else str(inst.type)
+        t_type = inst_type_str.upper()
+        if t_type not in ("MEDICATION", "APPOINTMENT", "TEST", "WOUND_CARE", "REHABILITATION", "DIET", "WARNING", "INSTRUCTION"):
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
             t_type = "OTHER"
 
         due_date = "2026-10-15"
         if t_type == "APPOINTMENT":
+<<<<<<< HEAD
             due_date = "2026-10-18"
+=======
+            due_date = "2026-10-20"
+        elif inst.date:
+            due_date = inst.date
+
+        raw_title = inst.title or inst.original_text or f"{t_type.capitalize()} Follow-up"
+        if len(raw_title) > 90:
+            raw_title = raw_title[:90] + "..."
+
+        raw_desc = inst.original_text or inst.patient_text or inst.title or "Instruction extracted from clinical summary."
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
         task_item = {
             "id": t_id,
             "case_id": case_id,
             "patient_id": "SYN-PAT-001",
+<<<<<<< HEAD
             "title": inst.field or f"{t_type.capitalize()} Follow-up",
             "description": inst.verbatim_citation or f"Instruction extracted by Gemini AI: {inst.field}",
+=======
+            "title": raw_title,
+            "description": raw_desc,
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
             "type": t_type,
             "category": t_type,
             "status": "PENDING",
@@ -173,7 +205,11 @@ def generate_tasks_from_summary(
             "evidence": {
                 "document_id": "Summary/Patient",
                 "page": 1,
+<<<<<<< HEAD
                 "source_text": inst.verbatim_citation,
+=======
+                "source_text": inst.original_text or raw_title,
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
                 "section": t_type,
             }
         }

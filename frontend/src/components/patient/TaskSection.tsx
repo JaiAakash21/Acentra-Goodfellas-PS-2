@@ -9,7 +9,11 @@ import { useLanguage } from '@/locales/LanguageContext';
 interface TaskSectionProps {
   tasks: CareTask[];
   onOpenEvidence: (taskId: string) => void;
+<<<<<<< HEAD
   onOpenProvider: (task: CareTask) => void;
+=======
+  onOpenProvider: (providerId: string) => void;
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
   onToggleStatus: (taskId: string) => void;
 }
 

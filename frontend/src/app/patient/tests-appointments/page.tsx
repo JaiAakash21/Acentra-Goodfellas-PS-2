@@ -1,5 +1,6 @@
 'use client';
 
+<<<<<<< HEAD
 import React, { useState } from 'react';
 import { CalendarCheck2, ClipboardList, Stethoscope, MapPin } from 'lucide-react';
 import { usePatient } from '@/contexts/PatientContext';
@@ -8,13 +9,22 @@ import { ProviderModal } from '@/components/patient/ProviderModal';
 import { providerService } from '@/services/providerService';
 import { Provider } from '@/types/provider';
 import { CareTask } from '@/types/task';
+=======
+import React from 'react';
+import { CalendarCheck2, ClipboardList, Stethoscope } from 'lucide-react';
+import { usePatient } from '@/contexts/PatientContext';
+import { useLanguage } from '@/locales/LanguageContext';
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
 export default function TestsAppointmentsPage() {
   const { tasks, isLoading, error } = usePatient();
   const { t } = useLanguage();
+<<<<<<< HEAD
   
   const [providerId, setProviderId] = useState<string | null>(null);
   const [selectedProviders, setSelectedProviders] = useState<Provider[]>([]);
+=======
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
   const appointments = tasks.filter((task) => task.type === 'APPOINTMENT');
   const tests = tasks.filter((task) => task.type === 'TEST');
@@ -22,6 +32,7 @@ export default function TestsAppointmentsPage() {
     (task) => (task.type === 'APPOINTMENT' || task.type === 'TEST') && task.status === 'COMPLETED'
   );
 
+<<<<<<< HEAD
   const handleOpenProviderModal = async (task: CareTask) => {
     const allProviders = await providerService.getProviders();
     let filtered = allProviders;
@@ -44,6 +55,8 @@ export default function TestsAppointmentsPage() {
     setProviderId('open');
   };
 
+=======
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
   if (isLoading) {
     return <div className="min-h-[60vh] flex items-center justify-center text-slate-500">Loading appointments and tests...</div>;
   }
@@ -52,7 +65,11 @@ export default function TestsAppointmentsPage() {
     return <div className="min-h-[60vh] flex items-center justify-center text-red-600">{error}</div>;
   }
 
+<<<<<<< HEAD
   const renderCardList = (items: CareTask[], emptyText: string) => {
+=======
+  const renderCardList = (items: typeof tasks, emptyText: string) => {
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
     if (items.length === 0) {
       return <p className="text-sm text-slate-500">{emptyText}</p>;
     }
@@ -73,6 +90,7 @@ export default function TestsAppointmentsPage() {
               {task.location && <div>{task.location}</div>}
               {task.doctorName && <div>{task.doctorName}</div>}
             </div>
+<<<<<<< HEAD
             
             <div className="mt-4 pt-3 border-t border-slate-200 flex flex-col gap-2">
               {task.sourceEvidence && (
@@ -92,6 +110,13 @@ export default function TestsAppointmentsPage() {
                 </button>
               )}
             </div>
+=======
+            {task.sourceEvidence && (
+              <div className="mt-3 text-[11px] text-slate-500 border-t border-slate-200 pt-2">
+                {task.sourceEvidence.sourceDocument}
+              </div>
+            )}
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
           </div>
         ))}
       </div>
@@ -132,6 +157,7 @@ export default function TestsAppointmentsPage() {
           {renderCardList(completedItems, t.noPastItems)}
         </div>
       </div>
+<<<<<<< HEAD
 
       <ProviderModal
         isOpen={!!providerId}
@@ -139,6 +165,8 @@ export default function TestsAppointmentsPage() {
         providers={selectedProviders}
         title={selectedProviders.length > 0 && (selectedProviders[0].specialty || '').toLowerCase().includes('cardio') ? 'Nearby Specialists & Clinics' : 'Nearby Diagnostic Centers'}
       />
+=======
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
     </div>
   );
 }

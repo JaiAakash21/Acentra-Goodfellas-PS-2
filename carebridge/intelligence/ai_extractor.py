@@ -185,6 +185,7 @@ def _golden_mock_extraction(text: str, case_id: str, page_num: int) -> List[Inst
             confidence=0.9,
         ))
 
+<<<<<<< HEAD
     if not instructions and len(text) > 0 and "test_dummy" in text:
          instructions.append(Instruction(
             id=f"INS-{uuid.uuid4().hex[:8]}",
@@ -196,6 +197,46 @@ def _golden_mock_extraction(text: str, case_id: str, page_num: int) -> List[Inst
             source_span=(0, len(text)),
             confidence=0.9,
         ))
+=======
+    # Dynamic line-by-line clinical instruction extractor for arbitrary discharge text
+    lines = [l.strip() for l in text.split('\n') if l.strip()]
+    for line in lines:
+        line_clean = line.lstrip('1234567890.-*• ').strip()
+        if not line_clean or len(line_clean) < 5 or line_clean.isupper() and len(line_clean) < 35:
+            continue
+
+        l_lower = line_clean.lower()
+        # Skip section headers
+        if l_lower.endswith(':') or 'discharge summary' in l_lower or 'mrn:' in l_lower or 'admit date:' in l_lower:
+            continue
+
+        inst_type = InstructionType.INSTRUCTION
+        if any(w in l_lower for w in ['tab.', 'mg', 'od', 'bid', 'tid', 'hs', 'aspirin', 'ticagrelor', 'atorvastatin', 'metoprolol', 'enoxaparin', 'paracetamol']):
+            inst_type = InstructionType.MEDICATION
+        elif any(w in l_lower for w in ['follow-up', 'consultation', 'appointment', 'opd', 'doctor', 'dr.']):
+            inst_type = InstructionType.APPOINTMENT
+        elif any(w in l_lower for w in ['lab', 'blood', 'glucose', 'lipid', 'cbc', 'test', 'creatinine', 'drawn']):
+            inst_type = InstructionType.TEST
+        elif any(w in l_lower for w in ['seek immediate', 'emergency', 'pain', 'shortness of breath', 'bleeding', 'fever', 'warning']):
+            inst_type = InstructionType.WARNING
+        elif any(w in l_lower for w in ['wound', 'puncture', 'dressing', 'gauze', 'clean', 'wash']):
+            inst_type = InstructionType.INSTRUCTION
+
+        # Prevent duplicate original_texts
+        if not any(i.original_text == line_clean for i in instructions):
+            instructions.append(Instruction(
+                id=f"INS-{uuid.uuid4().hex[:8]}",
+                case_id=case_id,
+                type=inst_type,
+                title=line_clean[:80],
+                original_text=line_clean,
+                source_page=page_num,
+                source_span=(0, len(line_clean)),
+                confidence=0.95,
+                actionability="ACTIONABLE" if inst_type != InstructionType.UNKNOWN else "NON_ACTIONABLE",
+                clinical_sensitivity="HIGH" if inst_type in (InstructionType.MEDICATION, InstructionType.WARNING) else "LOW"
+            ))
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
     return instructions
 
@@ -372,7 +413,11 @@ class RealLLMExtractor(BaseLLMExtractor):
 def get_llm_extractor() -> BaseLLMExtractor:
     # 1. Prefer Gemini API key if present
     gemini_key = os.environ.get("GEMINI_API_KEY")
+<<<<<<< HEAD
     if gemini_key:
+=======
+    if gemini_key and not gemini_key.startswith("AQ."):
+>>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
         # Check if user provided standard AIza... Gemini key or API key string
         try:
             return GeminiLLMExtractor(api_key=gemini_key)
