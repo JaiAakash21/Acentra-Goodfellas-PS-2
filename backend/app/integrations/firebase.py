@@ -189,8 +189,9 @@ def init_firebase():
         from firebase_admin import credentials, firestore, auth
 
         if not firebase_admin._apps:
-            if settings.FIREBASE_CREDENTIALS_PATH and os.path.exists(settings.FIREBASE_CREDENTIALS_PATH):
-                cred = credentials.Certificate(settings.FIREBASE_CREDENTIALS_PATH)
+            cred_path = settings.credentials_path
+            if cred_path and os.path.exists(cred_path):
+                cred = credentials.Certificate(cred_path)
                 firebase_admin.initialize_app(cred, {"projectId": settings.FIREBASE_PROJECT_ID})
             else:
                 # Attempt Application Default Credentials with specified project
@@ -229,9 +230,9 @@ def get_db():
 def get_firebase_status() -> Dict[str, Any]:
     """Return availability status of Firebase services without exposing credentials."""
     status_info: Dict[str, Any] = {
-        "firebase_enabled": bool(settings.FIREBASE_ENABLED and _firebase_initialized),
+        "firebase_enabled": bool(settings.FIREBASE_ENABLED),
         "firestore_available": bool(_firestore_client is not None and _firebase_initialized),
-        "auth_available": bool(settings.FIREBASE_ENABLED and _auth_available),
+        "auth_available": bool(settings.FIREBASE_ENABLED and _auth_available and _firebase_initialized),
     }
 
     if settings.FIREBASE_ENABLED and not _firebase_initialized:

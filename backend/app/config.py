@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     VOICE_CALLBACK_WEBHOOK_URL: str = ""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", "backend/.env", "../.env"),
         env_file_encoding="utf-8",
         extra="ignore"
     )
@@ -85,7 +85,17 @@ class Settings(BaseSettings):
 
     @property
     def credentials_path(self) -> str:
-        return self.FIREBASE_CREDENTIALS_PATH or os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or ""
+        raw = self.FIREBASE_CREDENTIALS_PATH or os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or ""
+        if not raw:
+            return ""
+        if os.path.isabs(raw):
+            return raw
+        workspace_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        for base in [os.getcwd(), workspace_dir, os.path.join(workspace_dir, "backend")]:
+            candidate = os.path.normpath(os.path.join(base, raw))
+            if os.path.exists(candidate):
+                return candidate
+        return os.path.normpath(os.path.join(os.getcwd(), raw))
 
     @property
     def auth_mode(self) -> str:
