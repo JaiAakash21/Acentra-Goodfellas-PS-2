@@ -1,0 +1,15 @@
+# secrets - NEVER commit
+serviceAccountKey.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+secrets/
+.env
+.env.*
+!.env.example
+
+# python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
