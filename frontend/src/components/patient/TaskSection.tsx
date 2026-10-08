@@ -25,8 +25,9 @@ export const TaskSection: React.FC<TaskSectionProps> = ({
   const filterTabs = [
     { key: 'ALL', label: t.filters.all },
     { key: 'PENDING', label: t.filters.pending },
+    { key: 'IN_PROGRESS', label: t.filters.inProgress },
     { key: 'COMPLETED', label: t.filters.completed },
-    { key: 'NEEDS_REVIEW', label: t.filters.needsReview },
+    { key: 'NEEDS_REVIEW', label: t.filters.underReview },
     { key: 'APPOINTMENT', label: t.filters.appointment },
     { key: 'TEST', label: t.filters.test },
   ];
@@ -34,6 +35,7 @@ export const TaskSection: React.FC<TaskSectionProps> = ({
   const filteredTasks = tasks.filter((task) => {
     if (activeFilter === 'ALL') return true;
     if (activeFilter === 'PENDING') return task.status === 'PENDING';
+    if (activeFilter === 'IN_PROGRESS') return task.status === 'IN_PROGRESS';
     if (activeFilter === 'COMPLETED') return task.status === 'COMPLETED';
     if (activeFilter === 'NEEDS_REVIEW') return task.status === 'NEEDS_REVIEW';
     if (activeFilter === 'APPOINTMENT') return task.type === 'APPOINTMENT';

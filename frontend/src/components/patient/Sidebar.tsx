@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   ClipboardList, 
@@ -11,7 +13,6 @@ import {
   Stethoscope, 
   Bot, 
   Heart,
-  MessageSquare
 } from 'lucide-react';
 import { useLanguage } from '@/locales/LanguageContext';
 
@@ -21,17 +22,24 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ onOpenAssistant }) => {
   const { t } = useLanguage();
+  const pathname = usePathname();
+  const router = useRouter();
 
   const navItems = [
-    { label: t.dashboard, icon: LayoutDashboard, active: true },
-    { label: t.myCarePlan, icon: ClipboardList, active: false },
-    { label: t.timeline, icon: Clock, active: false },
-    { label: t.tasks, icon: CheckSquare, active: false },
-    { label: t.calendar, icon: CalendarIcon, active: false },
-    { label: t.medications, icon: Pill, active: false },
-    { label: t.testsAndAppointments, icon: Stethoscope, active: false },
-    { label: t.assistant, icon: Bot, active: false, badge: t.comingSoon },
+    { label: t.dashboard,            icon: LayoutDashboard, href: '/patient' },
+    { label: t.myCarePlan,           icon: ClipboardList,   href: '/patient/care-plan' },
+    { label: t.timeline,             icon: Clock,           href: '/patient/timeline' },
+    { label: t.tasks,                icon: CheckSquare,     href: '/patient/tasks' },
+    { label: t.calendar,             icon: CalendarIcon,    href: '/patient/calendar' },
+    { label: t.medications,          icon: Pill,            href: '/patient/medications' },
+    { label: t.testsAndAppointments, icon: Stethoscope,     href: '/patient/tests-appointments' },
+    { label: t.assistant,            icon: Bot,             href: '/patient/assistant' },
   ];
+
+  const isActive = (href: string) => {
+    if (href === '/patient') return pathname === '/patient';
+    return pathname.startsWith(href);
+  };
 
   return (
     <aside className="w-64 bg-slate-50 border-r border-slate-200 flex flex-col justify-between h-screen sticky top-0 hidden lg:flex select-none">
@@ -53,27 +61,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAssistant }) => {
 
         {/* Navigation Links */}
         <nav className="p-4 space-y-1">
-          {navItems.map((item, idx) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
+            const active = isActive(item.href);
             return (
-              <button
-                key={idx}
+              <Link
+                key={item.href}
+                href={item.href}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm transition-all duration-150 ${
-                  item.active
+                  active
                     ? 'bg-cyan-50 text-cyan-700 shadow-sm border border-cyan-100/80 font-semibold'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <Icon className={`w-5 h-5 ${item.active ? 'text-cyan-600' : 'text-slate-400'}`} />
+                  <Icon className={`w-5 h-5 ${active ? 'text-cyan-600' : 'text-slate-400'}`} />
                   <span>{item.label}</span>
                 </div>
-                {item.badge && (
-                  <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-bold">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
+              </Link>
             );
           })}
         </nav>
@@ -89,7 +94,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAssistant }) => {
             {t.haveQuestion}
           </p>
           <button 
-            onClick={onOpenAssistant}
+            onClick={() => {
+              router.push('/patient/assistant');
+              onOpenAssistant();
+            }}
             className="mt-2 text-xs font-bold text-cyan-700 hover:text-cyan-800 inline-flex items-center gap-1 group-hover:underline"
           >
             <span>{t.askCarePlanAssistant}</span>

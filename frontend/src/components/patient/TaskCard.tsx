@@ -113,9 +113,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               PENDING
             </span>
           )}
+          {task.status === 'IN_PROGRESS' && (
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-violet-100 text-violet-800">
+              IN PROGRESS
+            </span>
+          )}
           {task.status === 'NEEDS_REVIEW' && (
             <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
-              NEEDS REVIEW
+              UNDER REVIEW
             </span>
           )}
         </div>

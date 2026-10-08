@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { MessageSquare, Sparkles, Building2 } from 'lucide-react';
 import { Patient } from '@/types/patient';
 import { useLanguage } from '@/locales/LanguageContext';
@@ -12,6 +13,12 @@ interface PatientHeaderProps {
 
 export const PatientHeader: React.FC<PatientHeaderProps> = ({ patient, onOpenAssistant }) => {
   const { t } = useLanguage();
+  const router = useRouter();
+
+  const handleAssistantClick = () => {
+    router.push('/patient/assistant');
+    onOpenAssistant();
+  };
 
   return (
     <div className="w-full bg-gradient-to-r from-[#0a1829] via-[#0e253d] to-[#123150] text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden border border-slate-800">
@@ -53,7 +60,7 @@ export const PatientHeader: React.FC<PatientHeaderProps> = ({ patient, onOpenAss
         {/* Right CTA Button */}
         <div className="shrink-0">
           <button
-            onClick={onOpenAssistant}
+            onClick={handleAssistantClick}
             className="w-full sm:w-auto bg-[#00d8f6] hover:bg-[#00c2de] text-slate-950 font-bold px-6 py-3.5 rounded-2xl shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2.5 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
           >
             <MessageSquare className="w-5 h-5 fill-slate-950 stroke-none" />

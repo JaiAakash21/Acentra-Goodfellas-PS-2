@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Home, Calendar, Activity, Stethoscope, User, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { TimelineEvent } from '@/types/timeline';
 import { useLanguage } from '@/locales/LanguageContext';
@@ -41,10 +42,10 @@ export const FollowUpTimeline: React.FC<FollowUpTimelineProps> = ({ events }) =>
             {t.chronologicalMilestones}
           </p>
         </div>
-        <button className="text-xs font-bold text-cyan-600 hover:text-cyan-700 inline-flex items-center gap-1 hover:underline">
+        <Link href="/patient/timeline" className="text-xs font-bold text-cyan-600 hover:text-cyan-700 inline-flex items-center gap-1 hover:underline">
           <span>{t.viewFullTimeline}</span>
           <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        </Link>
       </div>
 
       {/* Timeline Steps */}
@@ -58,6 +59,7 @@ export const FollowUpTimeline: React.FC<FollowUpTimelineProps> = ({ events }) =>
             const isCompleted = event.status === 'COMPLETED';
             const isDischarged = event.status === 'DISCHARGED';
             const isPending = event.status === 'PENDING';
+            const isUnderReview = event.status === 'UNDER_REVIEW' || event.status === 'NEEDS_REVIEW';
 
             return (
               <div key={event.id} className="flex flex-col items-center text-center group">
@@ -68,6 +70,8 @@ export const FollowUpTimeline: React.FC<FollowUpTimelineProps> = ({ events }) =>
                       ? 'bg-slate-900 text-white ring-4 ring-slate-100'
                       : isCompleted
                       ? 'bg-emerald-500 text-white ring-4 ring-emerald-50'
+                      : isUnderReview
+                      ? 'bg-amber-500 text-white ring-4 ring-amber-50'
                       : 'bg-white border-2 border-cyan-500 text-cyan-600 ring-4 ring-cyan-50'
                   }`}
                 >
@@ -103,6 +107,11 @@ export const FollowUpTimeline: React.FC<FollowUpTimelineProps> = ({ events }) =>
                   {isPending && (
                     <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-700">
                       PENDING
+                    </span>
+                  )}
+                  {isUnderReview && (
+                    <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                      UNDER REVIEW
                     </span>
                   )}
                 </div>
