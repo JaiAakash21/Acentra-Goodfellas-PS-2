@@ -1,0 +1,341 @@
+{
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "EVAL-001",
+      "category": "Basic",
+      "source_text": "Follow up with cardiology within 14 days.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "APPOINTMENT",
+            "title": "Cardiology follow-up",
+            "key": "cardiology",
+            "timing": "14 days",
+            "actionability": "ACTIONABLE",
+            "requires_review": false,
+            "evidence_valid": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-002",
+      "category": "Basic",
+      "source_text": "CBC in 5 days.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "TEST",
+            "title": "CBC",
+            "key": "cbc",
+            "timing": "5 days",
+            "actionability": "ACTIONABLE",
+            "requires_review": false,
+            "evidence_valid": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-003",
+      "category": "Basic",
+      "source_text": "Arrange physiotherapy next week.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "REFERRAL",
+            "title": "Physiotherapy",
+            "key": "physiotherapy",
+            "timing": "next week",
+            "actionability": "ACTIONABLE",
+            "requires_review": true,
+            "evidence_valid": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-004",
+      "category": "Basic",
+      "source_text": "Keep the wound clean and dry.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "INSTRUCTION",
+            "title": "Wound care",
+            "key": "wound",
+            "actionability": "ACTIONABLE",
+            "requires_review": false,
+            "evidence_valid": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-005",
+      "category": "Basic",
+      "source_text": "If dizziness worsens, contact your care team.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "WARNING",
+            "title": "Dizziness warning",
+            "key": "dizziness",
+            "actionability": "ACTIONABLE",
+            "requires_review": true,
+            "evidence_valid": true,
+            "sensitivity": "HIGH"
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-006",
+      "category": "Basic",
+      "source_text": "Take aspirin 75 mg daily.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "MEDICATION",
+            "title": "Aspirin",
+            "key": "aspirin",
+            "actionability": "ACTIONABLE",
+            "requires_review": false,
+            "evidence_valid": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-007",
+      "category": "Timing",
+      "source_text": "Return on 15 October.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "APPOINTMENT",
+            "key": "return",
+            "actionability": "ACTIONABLE",
+            "requires_review": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-008",
+      "category": "Timing",
+      "source_text": "Follow up tomorrow.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "APPOINTMENT",
+            "key": "follow up",
+            "actionability": "ACTIONABLE",
+            "requires_review": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-009",
+      "category": "Timing",
+      "source_text": "Follow up soon.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "APPOINTMENT",
+            "key": "follow up",
+            "actionability": "ACTIONABLE",
+            "requires_review": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-010",
+      "category": "Completeness",
+      "source_text": "Follow up within 14 days.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "APPOINTMENT",
+            "key": "follow up",
+            "actionability": "ACTIONABLE",
+            "requires_review": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-011",
+      "category": "Completeness",
+      "source_text": "Get the test done.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "TEST",
+            "key": "test",
+            "actionability": "ACTIONABLE",
+            "requires_review": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-012",
+      "category": "Completeness",
+      "source_text": "Continue prescribed medication.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "MEDICATION",
+            "key": "medication",
+            "actionability": "ACTIONABLE",
+            "requires_review": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-013",
+      "category": "Conflicts",
+      "source_text": "Continue aspirin 75 mg daily. Stop aspirin immediately.",
+      "expected": {
+        "instruction_count": 2,
+        "instructions": [
+          {
+            "type": "MEDICATION",
+            "key": "continue",
+            "orig_text": "Continue aspirin 75 mg daily.",
+            "actionability": "ACTIONABLE",
+            "requires_review": true
+          },
+          {
+            "type": "MEDICATION",
+            "key": "stop",
+            "orig_text": "Stop aspirin immediately.",
+            "actionability": "ACTIONABLE",
+            "requires_review": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-014",
+      "category": "Duplicates",
+      "source_text": "Follow up with cardiology in 5 days. Cardiology follow up in 5 days.",
+      "expected": {
+        "instruction_count": 2,
+        "instructions": [
+          {
+            "type": "APPOINTMENT",
+            "key": "cardiology",
+            "actionability": "ACTIONABLE",
+            "requires_review": false
+          },
+          {
+            "type": "APPOINTMENT",
+            "key": "cardiology",
+            "actionability": "ACTIONABLE",
+            "requires_review": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-015",
+      "category": "Non-actionable",
+      "source_text": "Patient tolerated procedure well.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "INSTRUCTION",
+            "key": "tolerated",
+            "actionability": "NON_ACTIONABLE",
+            "requires_review": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-016",
+      "category": "Non-actionable",
+      "source_text": "History of hypertension.",
+      "expected": {
+        "instruction_count": 1,
+        "instructions": [
+          {
+            "type": "INSTRUCTION",
+            "key": "hypertension",
+            "actionability": "NON_ACTIONABLE",
+            "requires_review": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "EVAL-GOLDEN",
+      "category": "Golden",
+      "source_text": "Follow up with cardiology within 14 days. CBC in 5 days. Arrange physiotherapy next week. Continue prescribed medication. If dizziness worsens, contact your care team. Continue previous regimen.",
+      "expected": {
+        "instruction_count": 6,
+        "instructions": [
+          {
+            "type": "APPOINTMENT",
+            "key": "cardiology",
+            "actionability": "ACTIONABLE",
+            "requires_review": false
+          },
+          {
+            "type": "TEST",
+            "key": "cbc",
+            "actionability": "ACTIONABLE",
+            "requires_review": false
+          },
+          {
+            "type": "REFERRAL",
+            "key": "physiotherapy",
+            "timing": "next week",
+            "actionability": "ACTIONABLE",
+            "requires_review": true
+          },
+          {
+            "type": "MEDICATION",
+            "key": "medication",
+            "actionability": "ACTIONABLE",
+            "requires_review": true,
+            "sensitivity": "HIGH"
+          },
+          {
+            "type": "WARNING",
+            "key": "dizziness",
+            "actionability": "ACTIONABLE",
+            "requires_review": true,
+            "sensitivity": "HIGH"
+          },
+          {
+            "type": "INSTRUCTION",
+            "key": "regimen",
+            "actionability": "ACTIONABLE",
+            "requires_review": true,
+            "sensitivity": "HIGH"
+          }
+        ]
+      }
+    }
+  ]
+}

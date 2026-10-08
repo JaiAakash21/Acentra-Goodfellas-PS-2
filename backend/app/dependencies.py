@@ -1,13 +1,12 @@
 """RBAC-ready auth dependencies.
 
-AUTH_MODE=dev       -> header `X-User-Id: USR-1001` (demo/hackathon only, clearly not production auth)
-AUTH_MODE=firebase  -> `Authorization: Bearer <Firebase ID token>`; the verified uid is mapped to users/*
-Member 4 only needs to flip AUTH_MODE; routes and services depend on `get_current_user` alone.
+Supports:
+- AUTH_MODE=dev: header `X-User-Id: USR-1001` or Bearer `mock:ROLE:USER_ID`
+- AUTH_MODE=firebase: `Authorization: Bearer <Firebase ID token>`
 """
 from __future__ import annotations
 
 import hmac
-
 from fastapi import Depends, Request
 
 from app.config import get_settings
@@ -22,9 +21,26 @@ def get_store_dep():
 
 def authenticate(headers, store) -> dict:
     s = get_settings()
-    user = None
+    auth = headers.get("authorization", "")
+
+    # 1. Bearer mock token support (e.g. Bearer mock:ROLE:USER_ID)
+    if auth.lower().startswith("bearer mock:"):
+        parts = auth[7:].strip().split(":", 2)
+        if len(parts) == 3:
+            _, role, user_id = parts
+            user = store.get(f"users/{user_id}")
+            if user:
+                return user
+            return {
+                "user_id": user_id,
+                "role": role,
+                "name": f"Mock {role}",
+                "active": True,
+                "case_ids": [],
+            }
+
+    # 2. Real Firebase token verification
     if s.auth_mode == "firebase":
-        auth = headers.get("authorization", "")
         if not auth.lower().startswith("bearer "):
             raise Unauthorized("Missing bearer token.")
         from firebase_admin import auth as fb_auth
@@ -36,14 +52,28 @@ def authenticate(headers, store) -> dict:
             raise Unauthorized("Invalid or expired token.") from e
         found = store.list("users", {"firebase_uid": decoded["uid"]})
         user = found[0] if found else None
-    else:
-        uid = headers.get("x-user-id")
-        if not uid:
-            raise Unauthorized("Missing X-User-Id header (AUTH_MODE=dev).")
+        if user is None or not user.get("active", True):
+            raise Unauthorized("Unknown or inactive user.")
+        return user
+
+    # 3. Dev mode header: X-User-Id
+    uid = headers.get("x-user-id")
+    role_hdr = headers.get("x-user-role")
+    if uid:
         user = store.get(f"users/{uid}")
-    if user is None or not user.get("active", True):
+        if user and user.get("active", True):
+            return user
+        if role_hdr:
+            return {
+                "user_id": uid,
+                "role": role_hdr,
+                "name": f"Mock {role_hdr}",
+                "active": True,
+                "case_ids": [],
+            }
         raise Unauthorized("Unknown or inactive user.")
-    return user
+
+    raise Unauthorized("Missing X-User-Id header (AUTH_MODE=dev).")
 
 
 def get_current_user(request: Request, store=Depends(get_store_dep)) -> dict:

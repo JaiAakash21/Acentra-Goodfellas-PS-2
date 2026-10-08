@@ -1,0 +1,309 @@
+{
+  "$defs": {
+    "DocumentSummary": {
+      "properties": {
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "actionable": {
+          "title": "Actionable",
+          "type": "integer"
+        },
+        "needs_review": {
+          "title": "Needs Review",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "actionable",
+        "needs_review"
+      ],
+      "title": "DocumentSummary",
+      "type": "object"
+    },
+    "Instruction": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/InstructionType"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "original_text": {
+          "title": "Original Text",
+          "type": "string"
+        },
+        "patient_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Patient Text"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date"
+        },
+        "relative_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relative Days"
+        },
+        "relative_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relative Text"
+        },
+        "source_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Page"
+        },
+        "source_span": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Span"
+        },
+        "confidence": {
+          "default": 1.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "actionability": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actionability"
+        },
+        "clinical_sensitivity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clinical Sensitivity"
+        },
+        "safety_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "PENDING",
+          "title": "Safety Status"
+        },
+        "review_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Review Reason"
+        }
+      },
+      "required": [
+        "id",
+        "case_id",
+        "type",
+        "title",
+        "original_text"
+      ],
+      "title": "Instruction",
+      "type": "object"
+    },
+    "InstructionType": {
+      "enum": [
+        "APPOINTMENT",
+        "TEST",
+        "REFERRAL",
+        "MEDICATION",
+        "WARNING",
+        "INSTRUCTION",
+        "UNKNOWN"
+      ],
+      "title": "InstructionType",
+      "type": "string"
+    },
+    "LintResult": {
+      "properties": {
+        "instruction_id": {
+          "title": "Instruction Id",
+          "type": "string"
+        },
+        "evidence_valid": {
+          "title": "Evidence Valid",
+          "type": "boolean"
+        },
+        "completeness": {
+          "title": "Completeness",
+          "type": "string"
+        },
+        "actionability": {
+          "title": "Actionability",
+          "type": "string"
+        },
+        "date_integrity": {
+          "title": "Date Integrity",
+          "type": "string"
+        },
+        "conflict_status": {
+          "title": "Conflict Status",
+          "type": "string"
+        },
+        "duplicate_status": {
+          "title": "Duplicate Status",
+          "type": "string"
+        },
+        "instruction_integrity": {
+          "title": "Instruction Integrity",
+          "type": "string"
+        },
+        "clinical_sensitivity": {
+          "title": "Clinical Sensitivity",
+          "type": "string"
+        },
+        "requires_review": {
+          "title": "Requires Review",
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "instruction_id",
+        "evidence_valid",
+        "completeness",
+        "actionability",
+        "date_integrity",
+        "conflict_status",
+        "duplicate_status",
+        "instruction_integrity",
+        "clinical_sensitivity",
+        "requires_review",
+        "reasons"
+      ],
+      "title": "LintResult",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "document_id": {
+      "title": "Document Id",
+      "type": "string"
+    },
+    "instructions": {
+      "items": {
+        "$ref": "#/$defs/Instruction"
+      },
+      "title": "Instructions",
+      "type": "array"
+    },
+    "lint_results": {
+      "items": {
+        "$ref": "#/$defs/LintResult"
+      },
+      "title": "Lint Results",
+      "type": "array"
+    },
+    "overall_status": {
+      "title": "Overall Status",
+      "type": "string"
+    },
+    "summary": {
+      "$ref": "#/$defs/DocumentSummary"
+    }
+  },
+  "required": [
+    "document_id",
+    "instructions",
+    "lint_results",
+    "overall_status",
+    "summary"
+  ],
+  "title": "DocumentAnalysisResult",
+  "type": "object"
+}

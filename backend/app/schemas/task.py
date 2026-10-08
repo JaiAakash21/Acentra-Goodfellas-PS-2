@@ -1,13 +1,73 @@
 from __future__ import annotations
 
-from typing import Any
-
+from datetime import datetime
+from enum import Enum
+from typing import Any, Optional, Union, List
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.enums import DateType, InstructionType, IntegrityStatus, LintStatus, Priority, SafetyStatus, TaskStatus
+from app.models.enums import DateType, InstructionType, IntegrityStatus, LintStatus, Priority, SafetyStatus
+import app.models.enums as m1_enums
+
+
+class TaskStatus(str, Enum):
+    # Member 4 API values
+    PENDING = "pending"
+    PENDING_REVIEW = "pending_review"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    # Member 1 state machine values
+    INGEST = "INGEST"
+    VALIDATING = "VALIDATING"
+    NEEDS_REVIEW = "NEEDS_REVIEW"
+    APPROVED = "APPROVED"
+    ACTIVE = "ACTIVE"
+    REJECTED = "REJECTED"
+    ESCALATED = "ESCALATED"
+
+
+class TaskBase(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    title: str
+    description: Optional[str] = None
+    category: str = "general"
+    requires_human_review: bool = True
+    is_clinical: bool = True
+    assigned_role: Optional[str] = "coordinator"
+    due_date: Optional[str] = None
+
+
+class TaskCreate(TaskBase):
+    case_id: Optional[str] = None
+
+
+class TaskUpdate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    title: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[str] = None
+    status: Optional[TaskStatus] = None
+    requires_human_review: Optional[bool] = None
+    assigned_role: Optional[str] = None
+    due_date: Optional[str] = None
+
+
+class TaskRead(TaskBase):
+    id: str
+    case_id: str
+    status: TaskStatus
+    created_at: Union[datetime, str]
+    updated_at: Union[datetime, str]
+
+    model_config = ConfigDict(from_attributes=True, extra="ignore")
 
 
 class Evidence(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
     document_id: str | None = None
     page: int | None = None
     section: str | None = None
@@ -17,6 +77,8 @@ class Evidence(BaseModel):
 
 
 class GraphLinks(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
     instruction_id: str
     medication_ids: list[str] = []
     warning_sign_ids: list[str] = []
@@ -24,6 +86,8 @@ class GraphLinks(BaseModel):
 
 
 class VoiceState(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
     enabled: bool = True
     last_call_status: str | None = None
     last_call_at: Any = None
@@ -34,6 +98,8 @@ class VoiceState(BaseModel):
 
 
 class Task(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
     task_id: str
     case_id: str
     patient_id: str
@@ -44,7 +110,7 @@ class Task(BaseModel):
     original_text: str
     patient_friendly_text: str
     translated_text: str | None = None
-    status: TaskStatus = TaskStatus.INGEST
+    status: Any = m1_enums.TaskStatus.INGEST
     lint_status: LintStatus
     safety_status: SafetyStatus
     integrity_status: IntegrityStatus = IntegrityStatus.PASS
@@ -61,9 +127,9 @@ class Task(BaseModel):
 
 
 class TaskPatch(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
-    status: TaskStatus | None = None
+    status: Any | None = None
     priority: Priority | None = None
     translated_text: str | None = Field(None, max_length=2000)
     notes: str | None = Field(None, max_length=1000)
