@@ -54,5 +54,30 @@ class FirestoreProjectionService:
             logger.error(f"[Firestore] Failed writing Summary/Patient: {e}")
             return False
 
+    def get_summary_text(self) -> Optional[str]:
+        try:
+            doc = self.db.collection("Summary").document("Patient").get()
+            if doc.exists:
+                data = doc.to_dict() or {}
+                return data.get("Summary")
+        except Exception as e:
+            logger.error(f"[Firestore] Failed fetching Summary/Patient: {e}")
+        return None
+
+    def project_task_list(self, tasks: list) -> bool:
+        try:
+            batch = self.db.batch()
+            tasks_ref = self.db.collection("tasks")
+            for t in tasks:
+                t_id = t.get("id") or t.get("task_id")
+                if t_id:
+                    batch.set(tasks_ref.document(t_id), t, merge=True)
+            batch.commit()
+            logger.info(f"[Firestore] Saved {len(tasks)} AI-generated tasks to canonical 'tasks' collection.")
+            return True
+        except Exception as e:
+            logger.error(f"[Firestore] Failed bulk saving tasks: {e}")
+            return False
+
 
 firestore_client = FirestoreProjectionService()

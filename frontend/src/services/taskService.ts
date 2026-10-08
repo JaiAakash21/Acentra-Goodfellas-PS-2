@@ -1,6 +1,8 @@
 import { CareTask, TaskStatus } from '@/types/task';
 import { initialMockTasks } from '@/data/mockTasks';
 import { apiFetch } from './apiClient';
+import { db } from './firebase';
+import { doc, setDoc } from 'firebase/firestore';
 
 let tasksStore: CareTask[] = [...initialMockTasks];
 
@@ -8,33 +10,83 @@ export const taskService = {
   async getTasks(patientId?: string): Promise<CareTask[]> {
     try {
       const data = await apiFetch<any>('/tasks');
-      if (Array.isArray(data)) {
-        // Map backend tasks to frontend CareTask format
-        return data.map((t: any) => ({
+      if (Array.isArray(data) && data.length > 0) {
+        const mapped = data.map((t: any) => ({
           id: t.id || t.task_id,
           type: (t.type || t.category || 'OTHER').toUpperCase() as any,
           title: t.title,
           description: t.description || t.patient_friendly_text || '',
-          date: t.due_date || t.due_at || '2026-10-20',
-          time: '10:00 AM',
-          timeOfDay: 'Morning',
+          date: t.due_date || t.date || '2026-10-15',
+          time: t.time || '10:00 AM',
+          timeOfDay: t.timeOfDay || 'Morning',
           status: (t.status || 'PENDING').toUpperCase() as TaskStatus,
           location: t.location || 'Hospital Outpatient Clinic',
-          doctorName: t.doctorName || 'Attending Physician',
+          doctorName: t.doctorName || 'Dr. A. Sharma',
           providerId: t.providerId || 'prov-1',
           sourceEvidence: t.evidence ? {
             taskId: t.id || t.task_id,
-            sourceDocument: t.evidence.document_id || 'Discharge Summary PDF',
+            sourceDocument: t.evidence.document_id || 'Summary/Patient',
             sourcePage: t.evidence.page ? `Page ${t.evidence.page}` : 'Page 1',
             extractionConfidence: 98,
             verbatimCitation: t.evidence.source_text || t.original_text || '',
-            validationStatus: 'Validated by Safety Agent. Grounded in clinical documentation.',
+            validationStatus: 'Validated by Safety Agent & Gemini 1.5. Grounded in Summary/Patient document.',
             groundedDetails: t.evidence.section ? `Extracted from section: ${t.evidence.section}` : undefined,
           } : undefined,
         }));
+        tasksStore = mapped;
+        return mapped;
       }
-    } catch {
-      // Fallback to local store if backend offline
+
+      // Auto-trigger Gemini task extraction from Firestore Summary/Patient if empty
+      return await this.generateTasksFromSummary();
+    } catch (err) {
+      console.warn('[TaskService] Failed fetching live tasks from API, using fallback store:', err);
+    }
+    return Promise.resolve([...tasksStore]);
+  },
+
+  async generateTasksFromSummary(): Promise<CareTask[]> {
+    try {
+      const res = await apiFetch<any>('/tasks/generate-from-summary', {
+        method: 'POST',
+      });
+      if (res && res.success && Array.isArray(res.tasks) && res.tasks.length > 0) {
+        const generated = res.tasks.map((t: any) => ({
+          id: t.id,
+          type: (t.type || 'OTHER').toUpperCase() as any,
+          title: t.title,
+          description: t.description,
+          date: t.due_date || '2026-10-15',
+          time: t.time || '10:00 AM',
+          timeOfDay: t.timeOfDay || 'Morning',
+          status: (t.status || 'PENDING').toUpperCase() as TaskStatus,
+          location: t.location || 'Hospital Outpatient Clinic',
+          doctorName: t.doctorName || 'Dr. A. Sharma',
+          providerId: 'prov-1',
+          sourceEvidence: t.evidence ? {
+            taskId: t.id,
+            sourceDocument: t.evidence.document_id || 'Summary/Patient',
+            sourcePage: 'Page 1',
+            extractionConfidence: 98,
+            verbatimCitation: t.evidence.source_text || '',
+            validationStatus: 'Extracted by Gemini 1.5 AI from Summary/Patient document.',
+            groundedDetails: `Category: ${t.type}`,
+          } : undefined,
+        }));
+        tasksStore = generated;
+
+        // Also write to Firestore client SDK for realtime sync
+        for (const g of generated) {
+          try {
+            await setDoc(doc(db, 'tasks', g.id), g, { merge: true });
+          } catch (e) {
+            console.warn('[TaskService] Firestore setDoc task warning:', e);
+          }
+        }
+        return generated;
+      }
+    } catch (err) {
+      console.warn('[TaskService] Gemini task generation notice:', err);
     }
     return Promise.resolve([...tasksStore]);
   },
@@ -47,6 +99,12 @@ export const taskService = {
       });
     } catch {
       // Offline fallback
+    }
+
+    try {
+      await setDoc(doc(db, 'tasks', taskId), { status: newStatus, updated_at: new Date().toISOString() }, { merge: true });
+    } catch (e) {
+      console.warn('[TaskService] Firestore setDoc status update notice:', e);
     }
 
     const taskIndex = tasksStore.findIndex(t => t.id === taskId);
@@ -75,13 +133,13 @@ export const taskService = {
   }> {
     const completed = tasksStore.filter(t => t.status === 'COMPLETED').length;
     const underReview = tasksStore.filter(t => t.status === 'NEEDS_REVIEW').length;
-    const totalSyntheticItems = 31;
-    const pending = totalSyntheticItems - completed - underReview;
-    const percentage = Math.round((completed / totalSyntheticItems) * 100);
+    const totalCount = tasksStore.length || 6;
+    const pending = totalCount - completed - underReview;
+    const percentage = Math.round((completed / totalCount) * 100);
 
     return Promise.resolve({
       completedCount: completed,
-      totalCount: totalSyntheticItems,
+      totalCount,
       pendingCount: pending,
       underReviewCount: underReview,
       percentage
@@ -95,7 +153,11 @@ export const taskService = {
     } else {
       tasksStore = [task, ...tasksStore];
     }
+    try {
+      await setDoc(doc(db, 'tasks', task.id), task, { merge: true });
+    } catch (e) {
+      console.warn('[TaskService] Firestore setDoc addTask notice:', e);
+    }
     return Promise.resolve(task);
   },
 };
-

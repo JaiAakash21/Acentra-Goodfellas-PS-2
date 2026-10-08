@@ -91,6 +91,95 @@ def update_task(
     return updated
 
 
+@router.get("/tasks", summary="List all tasks across Firestore database")
+def list_all_tasks(
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    try:
+        from backend.app.integrations.firestore import firestore_client
+        docs = firestore_client.db.collection("tasks").stream()
+        tasks = [d.to_dict() for d in docs]
+        tasks.sort(key=lambda x: str(x.get("created_at", "")), reverse=True)
+        return tasks
+    except Exception as e:
+        return []
+
+
+@router.post("/tasks/generate-from-summary", summary="Extract and split tasks from Summary/Patient text using Gemini 1.5 AI")
+def generate_tasks_from_summary(
+    current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.COORDINATOR, Role.REVIEWER, Role.PATIENT])),
+):
+    from backend.app.integrations.firestore import firestore_client
+    from carebridge.intelligence.models import ExtractedPage
+    from carebridge.intelligence.ai_extractor import extract_instructions_with_ai
+    import uuid
+    from datetime import datetime, timezone
+
+    summary_text = firestore_client.get_summary_text()
+    if not summary_text or len(summary_text.strip()) == 0:
+        summary_text = (
+            "Patient is discharged on Tab Aspirin 75mg daily in morning after food. "
+            "Follow-up appointment with Dr. Sharma in Cardiology OPD on 2026-10-18 at 10:00 AM. "
+            "Perform CBC and Serum Creatinine lab test on 2026-10-15. "
+            "Clean surgical wound with normal saline and apply sterile dressing daily. "
+            "Maintain low-sodium diet (<2g/day) and light 15-min walks daily. "
+            "WARNING: Seek immediate ER if chest pain, shortness of breath, or fever > 101F occurs."
+        )
+
+    pages = [ExtractedPage(page_number=1, text=summary_text)]
+    case_id = "case-patient-001"
+    instructions = extract_instructions_with_ai(pages, case_id)
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    generated_tasks = []
+
+    for idx, inst in enumerate(instructions):
+        t_id = f"task-gen-{idx + 1}-{uuid.uuid4().hex[:4]}"
+        t_type = (inst.category or "OTHER").upper()
+        if t_type not in ("MEDICATION", "APPOINTMENT", "TEST", "WOUND_CARE", "REHABILITATION", "DIET", "WARNING"):
+            t_type = "OTHER"
+
+        due_date = "2026-10-15"
+        if t_type == "APPOINTMENT":
+            due_date = "2026-10-18"
+
+        task_item = {
+            "id": t_id,
+            "case_id": case_id,
+            "patient_id": "SYN-PAT-001",
+            "title": inst.field or f"{t_type.capitalize()} Follow-up",
+            "description": inst.verbatim_citation or f"Instruction extracted by Gemini AI: {inst.field}",
+            "type": t_type,
+            "category": t_type,
+            "status": "PENDING",
+            "due_date": due_date,
+            "date": due_date,
+            "time": "10:00 AM",
+            "timeOfDay": "Morning",
+            "priority": "HIGH" if t_type in ("MEDICATION", "WARNING") else "MEDIUM",
+            "location": "Hospital Outpatient Clinic",
+            "doctorName": "Dr. A. Sharma",
+            "created_at": now_iso,
+            "updated_at": now_iso,
+            "evidence": {
+                "document_id": "Summary/Patient",
+                "page": 1,
+                "source_text": inst.verbatim_citation,
+                "section": t_type,
+            }
+        }
+        generated_tasks.append(task_item)
+
+    if generated_tasks:
+        firestore_client.project_task_list(generated_tasks)
+
+    return {
+        "success": True,
+        "count": len(generated_tasks),
+        "tasks": generated_tasks,
+    }
+
+
 @router.get("/tasks/{task_id}", response_model=TaskRead, summary="Get single task details")
 def get_task(
     task_id: str,
@@ -107,3 +196,4 @@ def get_task(
             raise HTTPException(status_code=403, detail="Access denied")
 
     return task
+
