@@ -218,6 +218,8 @@ export const hospitalService = {
       console.warn('[HospitalService] Firestore Summary/Patient write warning:', e);
     }
 
+    let generatedCareTasks: CareTask[] = [];
+
     try {
       await apiFetch(`/intelligence/analyze`, {
         method: 'POST',
@@ -226,10 +228,32 @@ export const hospitalService = {
           text: activeSummaryText,
         }),
       });
-      await apiFetch(`/tasks/generate-from-summary`, {
+      const genRes: any = await apiFetch(`/tasks/generate-from-summary`, {
         method: 'POST',
         body: JSON.stringify({ text: activeSummaryText }),
       });
+      if (genRes && Array.isArray(genRes.tasks)) {
+        generatedCareTasks = genRes.tasks.map((t: any) => ({
+          id: t.id,
+          type: (t.type || 'OTHER').toUpperCase() as any,
+          title: t.title || t.description || 'Care Task',
+          description: t.description || t.patient_friendly_text || '',
+          date: t.due_date || t.date || '2026-10-15',
+          time: t.time || '10:00 AM',
+          timeOfDay: t.timeOfDay || 'Morning',
+          status: (t.status || 'PENDING').toUpperCase() as any,
+          location: t.location || 'Hospital Outpatient Clinic',
+          doctorName: t.doctorName || 'Dr. A. Sharma',
+          providerId: 'prov-1',
+        }));
+        for (const g of generatedCareTasks) {
+          try {
+            await setDoc(doc(db, 'tasks', g.id), g, { merge: true });
+          } catch (e) {
+            console.warn('[HospitalService] Client Firestore setDoc task warning:', e);
+          }
+        }
+      }
     } catch (err) {
       console.warn('[HospitalService] Live Gemini pipeline API trigger notice:', err);
     }
@@ -239,7 +263,7 @@ export const hospitalService = {
       status: targetCase.reviewItems.some((r) => r.status === 'PENDING' || r.status === 'NEEDS_REVIEW')
         ? 'NEEDS_REVIEW'
         : 'APPROVED',
-      tasks: initialMockTasks.slice(0, 4),
+      tasks: generatedCareTasks,
       workflowSteps: steps,
       updatedAt: new Date().toISOString(),
     };
