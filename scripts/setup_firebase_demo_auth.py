@@ -58,12 +58,12 @@ SYNTHETIC_USERS = [
 
 def setup_auth_users():
     from backend.app.config import get_settings
-    from backend.app.integrations.firebase import init_firebase, _firebase_initialized
+    import backend.app.integrations.firebase as fb
 
     settings = get_settings()
-    init_firebase()
+    fb.init_firebase()
 
-    if not _firebase_initialized:
+    if not fb._firebase_initialized:
         print("[SETUP] Firebase Admin credential not provisioned.")
         print(f"[SETUP] Expected key at: {settings.credentials_path or 'backend/serviceAccountKey.json'}")
         print("[SETUP] Skipping live cloud user provisioning until credential is provided.")

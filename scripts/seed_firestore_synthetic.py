@@ -23,12 +23,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 def run_seed():
     from backend.app.config import get_settings
-    from backend.app.integrations.firebase import init_firebase, _firebase_initialized
+    import backend.app.integrations.firebase as fb
 
     settings = get_settings()
-    init_firebase()
+    fb.init_firebase()
 
-    if not _firebase_initialized:
+    if not fb._firebase_initialized:
         print("[SEED] Firebase Admin credential not provisioned.")
         print(f"[SEED] Expected key at: {settings.credentials_path or 'backend/serviceAccountKey.json'}")
         print("[SEED] Skipping live Cloud Firestore seed until credential is provided.")
