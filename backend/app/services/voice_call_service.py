@@ -126,8 +126,15 @@ class VoiceCallService:
             scheduled_tests = task.get("scheduled_tests") or task.get("tests") or ""
             preparation_instructions = task.get("preparation_instructions") or ""
 
-            # Resolve phone number (demo number: 8825816124 by default)
-            raw_phone = phone_override or task.get("patient_phone") or os.getenv("DEMO_PATIENT_PHONE", "8825816124")
+            # Resolve phone number from backend configuration or task data.
+            raw_phone = (
+                phone_override
+                or task.get("patient_phone")
+                or os.getenv("VOICE_CALL_PHONE")
+                or settings.voice_call_phone
+                or os.getenv("DEMO_PATIENT_PHONE")
+                or "8825816124"
+            )
             formatted_phone = format_phone_e164(raw_phone)
 
             # Webhook callback URL

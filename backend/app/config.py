@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     AUTH_MODE: str = "dev"
     VOICE_WEBHOOK_KEY: str = "test-key"
     VOICE_CALL_API_ID: str = ""
+    VOICE_CALL_PHONE: str = "8825816124"
     VAPI_ASSISTANT_ID: str = "89a740a7-c22a-43cb-a478-a45b74828875"
     VAPI_PHONE_NUMBER_ID: str = "a75bbfc1-eaf3-4c1c-8e36-3251aba61704"
     VOICE_CALLBACK_URL: str = "https://automatically-containers-results-juice.trycloudflare.com/tasks/{task_id}/voice-callback"
@@ -112,6 +113,10 @@ class Settings(BaseSettings):
     @property
     def voice_call_api_id(self) -> str:
         return os.getenv("VOICE_CALL_API_ID", self.VOICE_CALL_API_ID)
+
+    @property
+    def voice_call_phone(self) -> str:
+        return os.getenv("VOICE_CALL_PHONE", self.VOICE_CALL_PHONE)
 
     @property
     def vapi_assistant_id(self) -> str:

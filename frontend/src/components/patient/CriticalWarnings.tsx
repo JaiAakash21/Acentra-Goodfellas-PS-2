@@ -66,8 +66,8 @@ export const CriticalWarnings: React.FC<CriticalWarningsProps> = ({ patient, tas
         tasks[0];
       const resolvedTaskId = appointmentTask?.id || 'TASK-1001';
 
-      // 4-9. Resolve phone number and contextual fields
-      const demoPhone = process.env.NEXT_PUBLIC_DEMO_PATIENT_PHONE || '8825816124';
+      // 4-9. Resolve phone number from environment configuration (not permanently hard-coded)
+      const configuredPhone = process.env.NEXT_PUBLIC_DEMO_PATIENT_PHONE;
 
       // 10. Trigger backend call API via FastAPI proxy (keeps secrets safe on server)
       const res = await apiFetch<{
@@ -78,9 +78,7 @@ export const CriticalWarnings: React.FC<CriticalWarningsProps> = ({ patient, tas
         message: string;
       }>(`/tasks/${resolvedTaskId}/voice-call`, {
         method: 'POST',
-        body: JSON.stringify({
-          phone: demoPhone,
-        }),
+        body: JSON.stringify(configuredPhone ? { phone: configuredPhone } : {}),
       });
 
       // 11. Show call status
@@ -120,8 +118,18 @@ export const CriticalWarnings: React.FC<CriticalWarningsProps> = ({ patient, tas
           </div>
         </div>
 
-        {/* Existing SOS Emergency Phone Button */}
-        <div className="shrink-0 flex items-center gap-2">
+        {/* Actions: Emergency Line 108/112 AND CareBridge SOS Call */}
+        <div className="shrink-0 flex flex-wrap items-center gap-2">
+          {/* Emergency 108/112 action (MUST remain separate) */}
+          <a
+            href="tel:108"
+            className="inline-flex items-center gap-2 bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md shadow-rose-700/20 transition-all hover:scale-105"
+          >
+            <PhoneCall className="w-4 h-4 fill-white" />
+            <span>{t.emergencyLine}</span>
+          </a>
+
+          {/* CareBridge SOS Voice Call Button */}
           <button
             id="carebridge-sos-voice-call-button"
             type="button"
@@ -140,13 +148,14 @@ export const CriticalWarnings: React.FC<CriticalWarningsProps> = ({ patient, tas
               </>
             ) : (
               <>
-                <PhoneCall className="w-4 h-4 fill-white" />
-                <span>{t.emergencyLine}</span>
+                <PhoneCall className="w-4 h-4 text-white" />
+                <span>CareBridge Voice Call</span>
               </>
             )}
           </button>
         </div>
       </div>
+
 
       {/* Real-time Call Status Notification Banner */}
       {callStatus && (
