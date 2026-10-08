@@ -86,5 +86,16 @@ export const taskService = {
       underReviewCount: underReview,
       percentage
     });
-  }
+  },
+
+  async addTask(task: CareTask): Promise<CareTask> {
+    const existingIndex = tasksStore.findIndex((t) => t.id === task.id);
+    if (existingIndex >= 0) {
+      tasksStore[existingIndex] = task;
+    } else {
+      tasksStore = [task, ...tasksStore];
+    }
+    return Promise.resolve(task);
+  },
 };
+
