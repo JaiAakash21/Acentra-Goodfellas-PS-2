@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Sidebar } from '@/components/patient/Sidebar';
-import { TopBar } from '@/components/patient/TopBar';
 import { PatientHeader } from '@/components/patient/PatientHeader';
 import { CarePlanProgress } from '@/components/patient/CarePlanProgress';
 import { CriticalWarnings } from '@/components/patient/CriticalWarnings';
@@ -87,71 +85,59 @@ export default function PatientDashboard() {
   const activeEvidenceTask = tasks.find((t) => t.id === evidenceTaskId) || null;
 
   return (
-    <div className="flex min-h-screen bg-slate-100 font-sans">
-      {/* Sidebar Navigation */}
-      <Sidebar onOpenAssistant={() => setIsAssistantOpen(true)} />
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
+      {/* 1. Hero Patient Welcome Header */}
+      <PatientHeader
+        patient={patient}
+        onOpenAssistant={() => setIsAssistantOpen(true)}
+      />
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-        {/* Top Controls Header Bar */}
-        <TopBar patient={patient} />
+      {/* 2. Care Plan Progress Overview */}
+      <CarePlanProgress
+        completedCount={completedCount}
+        totalCount={totalSyntheticItems}
+        pendingCount={pendingCount}
+        underReviewCount={underReviewCount}
+        percentage={progressPercentage}
+      />
 
-        {/* Dashboard Main Workspace */}
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* 1. Hero Patient Welcome Header */}
-          <PatientHeader
-            patient={patient}
-            onOpenAssistant={() => setIsAssistantOpen(true)}
+      {/* 3. Critical Warning Banner */}
+      <CriticalWarnings patient={patient} tasks={tasks} />
+
+      {/* 4. Follow-up Timeline */}
+      <FollowUpTimeline events={mockTimelineEvents} />
+
+      {/* 5. Main 2-Column Content Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Main Column: Actionable Tasks (8 Cols) */}
+        <div className="lg:col-span-8 space-y-6">
+          <TaskSection
+            tasks={tasks}
+            onOpenEvidence={(id) => setEvidenceTaskId(id)}
+            onOpenProvider={handleOpenProviderModal}
+            onToggleStatus={handleToggleTaskStatus}
+          />
+        </div>
+
+        {/* Right Sidebar Column: Mini Calendar & Today's Checklist (4 Cols) */}
+        <div className="lg:col-span-4 space-y-6">
+          {/* Mini Calendar */}
+          <MiniCalendar
+            selectedDate={selectedDate}
+            onSelectDate={(date) => setSelectedDate(date)}
+            tasks={tasks}
           />
 
-          {/* 2. Care Plan Progress Overview */}
-          <CarePlanProgress
-            completedCount={completedCount}
-            totalCount={totalSyntheticItems}
-            pendingCount={pendingCount}
-            underReviewCount={underReviewCount}
-            percentage={progressPercentage}
+          {/* Tasks for Clicked Date */}
+          <TasksForDate selectedDate={selectedDate} tasks={tasks} />
+
+          {/* Today's Tasks Checklist */}
+          <TodaysTasks
+            tasks={tasks}
+            onToggleStatus={handleToggleTaskStatus}
+            onOpenEvidence={(id) => setEvidenceTaskId(id)}
           />
-
-          {/* 3. Critical Warning Banner */}
-          <CriticalWarnings patient={patient} tasks={tasks} />
-
-          {/* 4. Follow-up Timeline */}
-          <FollowUpTimeline events={mockTimelineEvents} />
-
-          {/* 5. Main 2-Column Content Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Main Column: Actionable Tasks (8 Cols) */}
-            <div className="lg:col-span-8 space-y-6">
-              <TaskSection
-                tasks={tasks}
-                onOpenEvidence={(id) => setEvidenceTaskId(id)}
-                onOpenProvider={handleOpenProviderModal}
-                onToggleStatus={handleToggleTaskStatus}
-              />
-            </div>
-
-            {/* Right Sidebar Column: Mini Calendar & Today's Checklist (4 Cols) */}
-            <div className="lg:col-span-4 space-y-6">
-              {/* Mini Calendar */}
-              <MiniCalendar
-                selectedDate={selectedDate}
-                onSelectDate={(date) => setSelectedDate(date)}
-                tasks={tasks}
-              />
-
-              {/* Tasks for Clicked Date */}
-              <TasksForDate selectedDate={selectedDate} tasks={tasks} />
-
-              {/* Today's Tasks Checklist */}
-              <TodaysTasks
-                tasks={tasks}
-                onToggleStatus={handleToggleTaskStatus}
-                onOpenEvidence={(id) => setEvidenceTaskId(id)}
-              />
-            </div>
-          </div>
-        </main>
+        </div>
       </div>
 
       {/* Modals & Drawers */}
