@@ -32,38 +32,42 @@ service cloud.firestore {
     }
 
     // Users collection
+    // Direct client reads allowed for self or staff; writes reserved for privileged backend
     match /users/{userId} {
-      allow read: if isAuthenticated() && (request.auth.uid == userId || isCoordinator());
-      allow write: if isAdmin();
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isCoordinator() || isAdmin());
+      allow write: if false;
     }
 
     // Patients collection
     match /patients/{patientId} {
       allow read: if isCoordinator() || isReviewer() || isCasePatient(patientId);
-      allow write: if isCoordinator() || isAdmin();
+      allow write: if false;
     }
 
     // Cases collection & subcollections
     match /cases/{caseId} {
       allow read: if isCoordinator() || isReviewer() || isCasePatient(resource.data.patient_id);
-      allow write: if isCoordinator() || isAdmin();
+      allow write: if false; // Operational mutations strictly routed through FastAPI backend
 
       // Clinical Instructions
       match /instructions/{instructionId} {
         allow read: if isCoordinator() || isReviewer() || isCasePatient(get(/databases/$(database)/documents/cases/$(caseId)).data.patient_id);
-        allow write: if isCoordinator() || isAdmin();
+        allow write: if false;
       }
 
       // Coordination Tasks
+      // Patients may only read ACTIVE or COMPLETED tasks; unreviewed/pending_review tasks hidden from patients
       match /tasks/{taskId} {
-        allow read: if isCoordinator() || isReviewer() || isCasePatient(get(/databases/$(database)/documents/cases/$(caseId)).data.patient_id);
-        allow write: if isCoordinator() || isAdmin();
+        allow read: if isCoordinator() || isReviewer() ||
+          (isCasePatient(get(/databases/$(database)/documents/cases/$(caseId)).data.patient_id) &&
+           resource.data.status in ['ACTIVE', 'COMPLETED', 'active', 'completed']);
+        allow write: if false; // State machine transitions strictly routed through FastAPI
       }
 
-      // Human-in-the-Loop Reviews
+      // Human-in-the-Loop Reviews (Reviewers and Coordinators only)
       match /reviews/{reviewId} {
         allow read: if isCoordinator() || isReviewer();
-        allow write: if isReviewer() || isAdmin();
+        allow write: if false; // Review resolution strictly routed through FastAPI
       }
 
       // Execution Timeline (Read-only for clients, written by privileged backend Admin SDK)
@@ -74,7 +78,7 @@ service cloud.firestore {
 
       // Audit Events (Strictly append-only by backend Admin SDK; no client writes or deletions)
       match /audit/{eventId} {
-        allow read: if isCoordinator() || isReviewer() || isAdmin();
+        allow read: if isReviewer() || isAdmin();
         allow write: if false;
       }
     }
@@ -82,18 +86,24 @@ service cloud.firestore {
     // Provider Directory
     match /providers/{providerId} {
       allow read: if isAuthenticated();
-      allow write: if isCoordinator() || isAdmin();
+      allow write: if false;
     }
 
     // CareBridge Knowledge / Wiki
     match /knowledge/{knowledgeId} {
       allow read: if isAuthenticated();
-      allow write: if isCoordinator() || isReviewer() || isAdmin();
+      allow write: if false;
     }
 
     // Top-level Audit collection (Privileged backend Admin SDK only)
     match /audit/{eventId} {
       allow read: if isReviewer() || isAdmin();
+      allow write: if false;
+    }
+
+    // Default deny all other collections
+    match /{document=**} {
+      allow read: if false;
       allow write: if false;
     }
   }
