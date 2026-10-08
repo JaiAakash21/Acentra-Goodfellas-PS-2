@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CareBridge
 
 > **Agentic Hospital Discharge & Follow-up Coordinator**  
@@ -125,3 +126,58 @@ Authentication is backed by **Firebase Authentication** using custom claims for 
 
 ### Security Rules
 Direct client access is secured by [firestore.rules](file:///c:/Users/keshv/OneDrive/Desktop/acentra%20final/firestore.rules). Normal users cannot modify or delete append-only audit records.
+
+---
+
+## 6. Document Intelligence Layer (Member 2)
+
+The **CareBridge Document Intelligence** module handles the conversion of unstructured hospital discharge summaries into structured, validated, and evidentially linked follow-up instructions.
+
+### Core Principles
+1. **AI recommends:** The LLM extracts potential instructions based on text.
+2. **Evidence validates:** Every AI-generated instruction must map back to a specific `source_page` and `source_span` from the original document. No hallucinated dates or medications are permitted.
+3. **Rules protect:** The `Care Plan Linter` evaluates evidence validity, completeness, actionability, date integrity, conflicts, and clinical sensitivity.
+4. **Humans control sensitive decisions:** Highly sensitive instructions or unverified AI outputs are explicitly flagged with `REVIEW_REQUIRED`.
+
+### Intelligence Module Structure
+```text
+carebridge/
+└── intelligence/
+    ├── __init__.py
+    ├── models.py         # Pydantic models (Instruction, LintResult, DocumentAnalysisResult)
+    ├── extraction.py     # PyMuPDF text extraction preserving page boundaries
+    ├── prompts.py        # Strict prompt contracts prohibiting LLM clinical invention
+    ├── ai_extractor.py   # LLM abstraction for extracting structured instructions
+    ├── integrity.py      # Instruction Integrity Guard for patient-facing rewrites
+    ├── linter.py         # Deterministic validation rules (The Care Plan Linter)
+    ├── evaluation.py     # Deterministic evaluation metric calculator
+    └── service.py        # Main entrypoint: analyze_document()
+
+scripts/
+└── run_evaluation.py     # Executes the evaluation test suite against eval_dataset.json
+
+docs/
+└── intelligence/
+    ├── evaluation.md     # Documentation for evaluation metrics
+    └── integration.md    # Documentation for cross-member integration contract
+
+tests/
+└── intelligence/
+    ├── test_extractor.py             # Tests for AI extraction and hallucination checks
+    ├── test_linter.py                # Tests for evidence, conflicts, actionability, etc.
+    ├── test_service.py               # End-to-end integration tests
+    ├── test_evaluation.py            # Tests for the evaluation metrics module
+    └── test_integration_contract.py  # Tests enforcing downstream safety boundaries
+```
+
+### Integration Contract
+Other members of the team consume this module via `analyze_document`:
+```python
+from carebridge.intelligence.service import analyze_document
+
+result = analyze_document(
+    document_bytes=b"...", 
+    case_id="CASE-123", 
+    document_id="DOC-ABC"
+)
+```

@@ -20,6 +20,7 @@ class Instruction(BaseModel):
     patient_text: Optional[str] = None
     date: Optional[str] = None
     relative_days: Optional[int] = None
+    relative_text: Optional[str] = None
     source_page: Optional[int] = None
     source_span: Optional[Tuple[int, int]] = None
     confidence: float = 1.0
@@ -50,9 +51,18 @@ class DocumentAnalysisResult(BaseModel):
     document_id: str
     instructions: List[Instruction]
     lint_results: List[LintResult]
+    extraction_errors: List[str] = []
     overall_status: str
     summary: DocumentSummary
+
+class ExtractedBlock(BaseModel):
+    page_number: int
+    block_index: int
+    text: str
+    char_start: int
+    char_end: int
 
 class ExtractedPage(BaseModel):
     page_number: int
     text: str
+    blocks: List[ExtractedBlock] = []
