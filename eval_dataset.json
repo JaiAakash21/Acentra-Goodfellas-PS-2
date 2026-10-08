@@ -155,7 +155,7 @@
           {
             "type": "APPOINTMENT",
             "key": "follow up",
-            "actionability": "NEEDS_REVIEW",
+            "actionability": "ACTIONABLE",
             "requires_review": true
           }
         ]
@@ -171,7 +171,7 @@
           {
             "type": "APPOINTMENT",
             "key": "follow up",
-            "actionability": "NEEDS_REVIEW",
+            "actionability": "ACTIONABLE",
             "requires_review": true
           }
         ]
@@ -187,7 +187,7 @@
           {
             "type": "TEST",
             "key": "test",
-            "actionability": "NEEDS_REVIEW",
+            "actionability": "ACTIONABLE",
             "requires_review": true
           }
         ]
@@ -203,7 +203,7 @@
           {
             "type": "MEDICATION",
             "key": "medication",
-            "actionability": "NEEDS_REVIEW",
+            "actionability": "ACTIONABLE",
             "requires_review": true
           }
         ]
@@ -218,14 +218,16 @@
         "instructions": [
           {
             "type": "MEDICATION",
-            "key": "aspirin",
-            "actionability": "NEEDS_REVIEW",
+            "key": "continue",
+            "orig_text": "Continue aspirin 75 mg daily.",
+            "actionability": "ACTIONABLE",
             "requires_review": true
           },
           {
             "type": "MEDICATION",
-            "key": "aspirin",
-            "actionability": "NEEDS_REVIEW",
+            "key": "stop",
+            "orig_text": "Stop aspirin immediately.",
+            "actionability": "ACTIONABLE",
             "requires_review": true
           }
         ]
@@ -307,13 +309,14 @@
           {
             "type": "REFERRAL",
             "key": "physiotherapy",
+            "timing": "next week",
             "actionability": "ACTIONABLE",
             "requires_review": true
           },
           {
             "type": "MEDICATION",
             "key": "medication",
-            "actionability": "NEEDS_REVIEW",
+            "actionability": "ACTIONABLE",
             "requires_review": true,
             "sensitivity": "HIGH"
           },

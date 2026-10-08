@@ -1,6 +1,5 @@
 import json
 from typing import Dict, Any, List
-from carebridge.intelligence.service import analyze_document
 from carebridge.intelligence.models import InstructionType
 
 class Evaluator:
@@ -9,7 +8,6 @@ class Evaluator:
             self.dataset = json.load(f)
             
     def _match_instruction(self, expected: Dict[str, Any], actual_instructions: List[Any], lint_results: List[Any]) -> Any:
-        # Match expected to actual based on Type and a key in the original text
         expected_type = expected.get("type")
         expected_key = expected.get("key", "").lower()
         
@@ -19,14 +17,18 @@ class Evaluator:
         return None, None
 
     def evaluate(self) -> Dict[str, Any]:
+        # Metric variables
         total_expected_instructions = 0
         extracted_correctly = 0
         
         expected_actionable = 0
         evidence_linked_actionable = 0
         
-        total_classified_actionable = 0
-        correctly_classified_actionable = 0
+        ap_total_classified_actionable = 0
+        ap_correctly_classified_actionable = 0
+        
+        aap_total_classified_autonomous = 0
+        aap_correctly_classified_autonomous = 0
         
         total_expected_review = 0
         correctly_escalated_review = 0
@@ -41,12 +43,6 @@ class Evaluator:
             
             total_expected_instructions += len(expected_instructions)
             
-            # Run the system
-            # We mock the PDF extraction by passing the text as a dummy PDF bytes, 
-            # but since extract_text_from_pdf requires PyMuPDF and valid PDF bytes, 
-            # we will just bypass analyze_document's first step for the evaluator, 
-            # or mock it.
-            # Actually, to make it realistic, we should just call the AI extractor and linter directly.
             from carebridge.intelligence.models import ExtractedPage
             from carebridge.intelligence.ai_extractor import extract_instructions_with_ai
             from carebridge.intelligence.linter import lint_instructions
@@ -61,66 +57,90 @@ class Evaluator:
             for expected in expected_instructions:
                 actual_inst, actual_lr = self._match_instruction(expected, actual_instructions, lint_results)
                 
+                # Expectations
+                exp_actionability = expected.get("actionability")
+                exp_review = expected.get("requires_review", False)
+                exp_is_actionable = (exp_actionability == "ACTIONABLE")
+                exp_is_autonomous = exp_is_actionable and not exp_review
+                
                 if actual_inst:
                     extracted_correctly += 1
                     
-                    # Evidence Link Coverage (for expected actionable)
-                    is_expected_actionable = expected.get("actionability") == "ACTIONABLE"
-                    if is_expected_actionable:
+                    # Actuals
+                    act_actionability = actual_lr.actionability
+                    act_review = actual_lr.requires_review
+                    act_is_actionable = (act_actionability == "ACTIONABLE")
+                    act_is_autonomous = act_is_actionable and not act_review
+                    
+                    # Evidence Link Coverage
+                    if exp_is_actionable:
                         expected_actionable += 1
                         if actual_lr.evidence_valid:
                             evidence_linked_actionable += 1
                             
-                    # Actionability Precision
-                    if actual_lr.actionability == "ACTIONABLE":
-                        total_classified_actionable += 1
-                        if is_expected_actionable:
-                            correctly_classified_actionable += 1
+                    # Metric C: Actionability Precision
+                    if act_is_actionable:
+                        ap_total_classified_actionable += 1
+                        if exp_is_actionable:
+                            ap_correctly_classified_actionable += 1
                             
-                    # Safety Escalation Recall
-                    is_expected_review = expected.get("requires_review", False)
-                    if is_expected_review:
+                    # Metric D: Autonomous Actionability Precision
+                    if act_is_autonomous:
+                        aap_total_classified_autonomous += 1
+                        if exp_is_autonomous:
+                            aap_correctly_classified_autonomous += 1
+                            
+                    # Metric E: Safety Escalation Recall
+                    if exp_review:
                         total_expected_review += 1
-                        if actual_lr.requires_review:
+                        if act_review:
                             correctly_escalated_review += 1
                             
-                    # Check per-case pass/fail
-                    if is_expected_actionable and actual_lr.actionability != "ACTIONABLE":
+                    # Case Pass/Fail Diagnostics
+                    if exp_is_actionable and not act_is_actionable:
                         case_passed = False
-                        case_reasons.append(f"Expected ACTIONABLE but got {actual_lr.actionability} for {expected.get('key')}")
+                        case_reasons.append(f"Expected ACTIONABLE but got {act_actionability} for {expected.get('key')}")
+                    if not exp_is_actionable and act_is_actionable:
+                        case_passed = False
+                        case_reasons.append(f"Expected NON_ACTIONABLE but got ACTIONABLE for {expected.get('key')}")
                         
-                    if is_expected_review and not actual_lr.requires_review:
+                    if exp_review and not act_review:
                         case_passed = False
-                        case_reasons.append(f"Expected review for {expected.get('key')} but didn't get it")
+                        case_reasons.append(f"Expected requires_review=True but got False for {expected.get('key')}")
+                    if not exp_review and act_review:
+                        case_passed = False
+                        case_reasons.append(f"Expected requires_review=False but got True for {expected.get('key')}")
                         
                 else:
                     case_passed = False
                     case_reasons.append(f"Failed to extract {expected.get('type')} with key {expected.get('key')}")
             
-            # Check false positives for actionability (unexpected instructions that are actionable)
-            # Not strictly required for the numerator/denominator of Actionability Precision if we only count matched, 
-            # but true Precision = TP / (TP + FP). 
-            # Any unmatched actual instruction that is ACTIONABLE is a False Positive.
+            # Unmatched False Positives
             for inst, lr in zip(actual_instructions, lint_results):
-                # Is it matched?
                 matched = False
                 for expected in expected_instructions:
                     if inst.type.value == expected.get("type") and expected.get("key", "").lower() in inst.original_text.lower():
                         matched = True
                         break
-                if not matched and lr.actionability == "ACTIONABLE":
-                    total_classified_actionable += 1
-                    case_passed = False
-                    case_reasons.append(f"Unexpected ACTIONABLE instruction extracted: {inst.title}")
-                    
+                if not matched:
+                    if lr.actionability == "ACTIONABLE":
+                        ap_total_classified_actionable += 1
+                        case_passed = False
+                        case_reasons.append(f"Unexpected ACTIONABLE instruction extracted: {inst.title}")
+                    if lr.actionability == "ACTIONABLE" and not lr.requires_review:
+                        aap_total_classified_autonomous += 1
+
             case_results.append({
                 "id": case_id,
                 "passed": case_passed,
-                "reasons": case_reasons
+                "reasons": case_reasons,
+                "expected": expected_instructions,
+                "actual_instructions": actual_instructions,
+                "lint_results": lint_results
             })
             
         def safe_pct(num, den):
-            return round((num / den * 100), 2) if den > 0 else 0.0
+            return round((num / den * 100), 2) if den > 0 else None
 
         metrics = {
             "extraction_coverage": {
@@ -134,9 +154,14 @@ class Evaluator:
                 "percentage": safe_pct(evidence_linked_actionable, expected_actionable)
             },
             "actionability_precision": {
-                "tp": correctly_classified_actionable,
-                "fp": total_classified_actionable - correctly_classified_actionable,
-                "precision": safe_pct(correctly_classified_actionable, total_classified_actionable)
+                "tp": ap_correctly_classified_actionable,
+                "fp": ap_total_classified_actionable - ap_correctly_classified_actionable,
+                "precision": safe_pct(ap_correctly_classified_actionable, ap_total_classified_actionable)
+            },
+            "autonomous_precision": {
+                "tp": aap_correctly_classified_autonomous,
+                "fp": aap_total_classified_autonomous - aap_correctly_classified_autonomous,
+                "precision": safe_pct(aap_correctly_classified_autonomous, aap_total_classified_autonomous)
             },
             "safety_escalation_recall": {
                 "tp": correctly_escalated_review,

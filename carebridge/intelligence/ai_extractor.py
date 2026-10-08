@@ -216,15 +216,23 @@ class MockLLMExtractor(BaseLLMExtractor):
                 case_data = next((c for c in dataset["cases"] if c["id"] == case_id), None)
                 if case_data:
                     for i, exp in enumerate(case_data["expected"]["instructions"]):
-                        # Simulate extraction
+                        # Try to find a sensible span for the mock original_text
+                        if "orig_text" in exp:
+                            orig_text = exp["orig_text"]
+                        else:
+                            import re
+                            match = re.search(r'[^.]*' + re.escape(exp.get("key", "")) + r'[^.]*\.', case_data["source_text"], re.IGNORECASE)
+                            orig_text = match.group(0).strip() if match else case_data["source_text"]
+                        start = case_data["source_text"].find(orig_text)
+                        
                         inst = Instruction(
                             id=f"INS-{uuid.uuid4().hex[:8]}",
                             case_id=case_id,
                             type=InstructionType(exp["type"]),
                             title=exp.get("title", "Mock Title"),
-                            original_text=case_data["source_text"],
+                            original_text=orig_text,
                             source_page=1,
-                            source_span=(0, len(case_data["source_text"])),
+                            source_span=(start, start + len(orig_text)),
                             confidence=0.9
                         )
                         # Special handling to set relative timing for expected logic
