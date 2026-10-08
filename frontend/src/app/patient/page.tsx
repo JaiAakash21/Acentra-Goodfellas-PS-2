@@ -77,9 +77,9 @@ export default function PatientDashboard() {
   // Dynamic progress metrics
   const completedCount = tasks.filter((t) => t.status === 'COMPLETED').length;
   const underReviewCount = tasks.filter((t) => t.status === 'NEEDS_REVIEW').length;
-  const totalSyntheticItems = 31; // Extracted items count as per discharge record
-  const pendingCount = totalSyntheticItems - completedCount - underReviewCount;
-  const progressPercentage = Math.round((completedCount / totalSyntheticItems) * 100);
+  const totalItems = tasks.length;
+  const pendingCount = totalItems > (completedCount + underReviewCount) ? totalItems - completedCount - underReviewCount : 0;
+  const progressPercentage = totalItems > 0 ? Math.round((completedCount / totalItems) * 100) : 0;
 
   // Selected task for evidence drawer
   const activeEvidenceTask = tasks.find((t) => t.id === evidenceTaskId) || null;
@@ -95,7 +95,7 @@ export default function PatientDashboard() {
       {/* 2. Care Plan Progress Overview */}
       <CarePlanProgress
         completedCount={completedCount}
-        totalCount={totalSyntheticItems}
+        totalCount={totalItems}
         pendingCount={pendingCount}
         underReviewCount={underReviewCount}
         percentage={progressPercentage}

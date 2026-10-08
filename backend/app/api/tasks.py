@@ -126,14 +126,12 @@ def generate_tasks_from_summary(
         firestore_client.save_patient_summary(payload.text)
 
     if not summary_text or len(summary_text.strip()) == 0:
-        summary_text = (
-            "Patient is discharged on Tab Aspirin 75mg daily in morning after food. "
-            "Follow-up appointment with Dr. Sharma in Cardiology OPD on 2026-10-18 at 10:00 AM. "
-            "Perform CBC and Serum Creatinine lab test on 2026-10-15. "
-            "Clean surgical wound with normal saline and apply sterile dressing daily. "
-            "Maintain low-sodium diet (<2g/day) and light 15-min walks daily. "
-            "WARNING: Seek immediate ER if chest pain, shortness of breath, or fever > 101F occurs."
-        )
+        return {
+            "success": False,
+            "count": 0,
+            "tasks": [],
+            "message": "No discharge summary text found in Firestore. Please ingest a summary on the Hospital Dashboard first."
+        }
 
     pages = [ExtractedPage(page_number=1, text=summary_text)]
     case_id = "case-patient-001"

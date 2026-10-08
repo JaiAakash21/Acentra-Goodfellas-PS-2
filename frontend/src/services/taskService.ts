@@ -167,9 +167,9 @@ export const taskService = {
   }> {
     const completed = tasksStore.filter(t => t.status === 'COMPLETED').length;
     const underReview = tasksStore.filter(t => t.status === 'NEEDS_REVIEW').length;
-    const totalCount = tasksStore.length || 6;
-    const pending = totalCount - completed - underReview;
-    const percentage = Math.round((completed / totalCount) * 100);
+    const totalCount = tasksStore.length;
+    const pending = totalCount > (completed + underReview) ? totalCount - completed - underReview : 0;
+    const percentage = totalCount > 0 ? Math.round((completed / totalCount) * 100) : 0;
 
     return Promise.resolve({
       completedCount: completed,
