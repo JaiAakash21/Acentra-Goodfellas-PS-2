@@ -1,0 +1,103 @@
+[
+  {
+    "case_id": "CASE-EVAL-001",
+    "text": "Follow up with cardiology within 14 days.",
+    "expected_instructions": [
+      {
+        "type": "APPOINTMENT",
+        "relative_days": 14,
+        "actionability": "COMPLETE"
+      }
+    ]
+  },
+  {
+    "case_id": "CASE-EVAL-002",
+    "text": "CBC in 5 days.",
+    "expected_instructions": [
+      {
+        "type": "TEST",
+        "relative_days": 5,
+        "actionability": "COMPLETE"
+      }
+    ]
+  },
+  {
+    "case_id": "CASE-EVAL-003",
+    "text": "Arrange physiotherapy next week.",
+    "expected_instructions": [
+      {
+        "type": "REFERRAL",
+        "relative_days": 7,
+        "actionability": "COMPLETE"
+      }
+    ]
+  },
+  {
+    "case_id": "CASE-EVAL-004",
+    "text": "Continue prescribed medication.",
+    "expected_instructions": [
+      {
+        "type": "MEDICATION",
+        "actionability": "NON_ACTIONABLE",
+        "clinical_sensitivity": "HIGH"
+      }
+    ]
+  },
+  {
+    "case_id": "CASE-EVAL-005",
+    "text": "If dizziness worsens, contact your care team.",
+    "expected_instructions": [
+      {
+        "type": "WARNING",
+        "actionability": "ACTIONABLE",
+        "clinical_sensitivity": "HIGH"
+      }
+    ]
+  },
+  {
+    "case_id": "CASE-EVAL-006",
+    "text": "Continue previous regimen.",
+    "expected_instructions": [
+      {
+        "type": "INSTRUCTION",
+        "actionability": "NON_ACTIONABLE",
+        "clinical_sensitivity": "HIGH"
+      }
+    ]
+  },
+  {
+    "case_id": "CASE-EVAL-007",
+    "text": "Patient has hypertension.",
+    "expected_instructions": [
+      {
+        "type": "UNKNOWN",
+        "actionability": "NON_ACTIONABLE"
+      }
+    ]
+  },
+  {
+    "case_id": "CASE-EVAL-008",
+    "text": "Follow up soon.",
+    "expected_instructions": [
+      {
+        "type": "APPOINTMENT",
+        "date": null,
+        "relative_days": null
+      }
+    ]
+  },
+  {
+    "case_id": "CASE-EVAL-009",
+    "text": "Follow up in 5 days. Follow up in 30 days.",
+    "expected_instructions": [
+      {
+        "type": "APPOINTMENT",
+        "relative_days": 5
+      },
+      {
+        "type": "APPOINTMENT",
+        "relative_days": 30
+      }
+    ]
+  }
+]
