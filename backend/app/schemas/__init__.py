@@ -7,6 +7,7 @@ from backend.app.schemas.audit import AuditLogBase, AuditLogCreate, AuditLogRead
 from backend.app.schemas.execution_summary import ExecutionSummaryRead
 from backend.app.schemas.voice_callback import VoiceCallbackPayload, VoiceCallbackResponse, VoiceCallbackOutcome
 from backend.app.schemas.knowledge import KnowledgeBase, KnowledgeCreate, KnowledgeUpdate, KnowledgeRead
+from backend.app.schemas.instruction import InstructionBase, InstructionCreate, InstructionUpdate, InstructionRead
 
 __all__ = [
     "APIResponse",

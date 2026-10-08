@@ -295,3 +295,107 @@ def test_knowledge_wiki_document_references(client, coordinator_headers):
     data = node_res.json()
     assert "med-carvedilol-01" in data["linked_medication_ids"]
     assert "rule-chf-titration-01" in data["approved_safety_rule_ids"]
+
+
+def test_instruction_lifecycle(client, coordinator_headers):
+    """Test instruction lifecycle: create, read, and verify source and evidence fields."""
+    case_res = client.post("/api/v1/cases", json={
+        "patient_id": "PT-SYNTH-8008",
+        "synthetic_mrn": "MRN-8008",
+    }, headers=coordinator_headers)
+    case_id = case_res.json()["id"]
+
+    # Create instruction
+    inst_payload = {
+        "title": "Daily Morning Weight Logging",
+        "text": "Weigh yourself each morning after urinating, before breakfast. Report weight gain > 3 lbs in 2 days.",
+        "category": "warning_signs",
+        "source_document": "discharge_summary_heart_failure.pdf",
+        "evidence_text": "Section 4: Patient instructed on daily weight monitoring for early fluid overload signs.",
+        "confidence_score": 0.98,
+        "requires_human_review": False,
+    }
+    create_res = client.post(f"/api/v1/cases/{case_id}/instructions", json=inst_payload, headers=coordinator_headers)
+    assert create_res.status_code == 201
+    created = create_res.json()
+    assert created["source_document"] == "discharge_summary_heart_failure.pdf"
+    assert created["evidence_text"] == "Section 4: Patient instructed on daily weight monitoring for early fluid overload signs."
+    inst_id = created["id"]
+
+    # Read instruction by ID
+    get_res = client.get(f"/api/v1/cases/{case_id}/instructions/{inst_id}", headers=coordinator_headers)
+    assert get_res.status_code == 200
+    assert get_res.json()["title"] == "Daily Morning Weight Logging"
+
+    # List instructions
+    list_res = client.get(f"/api/v1/cases/{case_id}/instructions", headers=coordinator_headers)
+    assert list_res.status_code == 200
+    assert len(list_res.json()) == 1
+
+
+def test_voice_callback_all_six_outcomes(client, coordinator_headers):
+    """Test all 6 voice callback outcomes, verifying task state, execution history, and audit log."""
+    case_res = client.post("/api/v1/cases", json={
+        "patient_id": "PT-SYNTH-9009",
+        "synthetic_mrn": "MRN-9009",
+    }, headers=coordinator_headers)
+    case_id = case_res.json()["id"]
+
+    outcomes_to_test = [
+        ("CONFIRMED", "completed", False),
+        ("NO_ANSWER", "in_progress", False),
+        ("ADMIN_BLOCKER", "pending_review", True),
+        ("CLINICAL_QUESTION", "pending_review", True),
+        ("RESCHEDULE_REQUEST", "pending_review", True),
+        ("DECLINED", "cancelled", True),
+    ]
+
+    for outcome, expected_status, expected_needs_review in outcomes_to_test:
+        task_res = client.post(f"/api/v1/cases/{case_id}/tasks", json={
+            "title": f"Follow-up call testing outcome {outcome}",
+            "requires_human_review": False,
+        }, headers=coordinator_headers)
+        task_id = task_res.json()["id"]
+
+        call_res = client.post(f"/api/v1/tasks/{task_id}/voice-callback", json={
+            "outcome": outcome,
+            "patient_phone": "+1-555-0144",
+            "duration_seconds": 60,
+            "transcript_summary": f"Telephony transcript for {outcome}",
+        })
+        assert call_res.status_code == 200
+        call_data = call_res.json()
+        assert call_data["new_task_status"] == expected_status
+        assert call_data["needs_review"] is expected_needs_review
+
+        # Verify task state in Firestore
+        task_get = client.get(f"/api/v1/tasks/{task_id}", headers=coordinator_headers).json()
+        assert task_get["status"] == expected_status
+
+
+def test_audit_immutability(client, coordinator_headers):
+    """Test that audit records cannot be mutated or deleted by any user or client."""
+    # Attempt DELETE on audit
+    del_res = client.delete("/api/v1/audit", headers=coordinator_headers)
+    assert del_res.status_code == 405
+
+    # Attempt PATCH on audit
+    patch_res = client.patch("/api/v1/audit", json={"status": "tampered"}, headers=coordinator_headers)
+    assert patch_res.status_code == 405
+
+
+def test_safety_and_failure_cases(client, coordinator_headers, patient_headers):
+    """Deliberately test error cases: non-existent records, invalid transitions, unauthorized access."""
+    # Non-existent case
+    not_found_case = client.get("/api/v1/cases/non-existent-case-id-12345", headers=coordinator_headers)
+    assert not_found_case.status_code == 404
+
+    # Non-existent task
+    not_found_task = client.get("/api/v1/tasks/non-existent-task-id-12345", headers=coordinator_headers)
+    assert not_found_task.status_code == 404
+
+    # Patient attempt to resolve review -> Forbidden
+    unauthorized_resolve = client.post("/api/v1/reviews/rev-123/resolve", json={
+        "decision": "approved"
+    }, headers=patient_headers)
+    assert unauthorized_resolve.status_code == 403

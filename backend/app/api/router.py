@@ -9,6 +9,7 @@ from backend.app.api.execution_summary import router as execution_summary_router
 from backend.app.api.voice_callback import router as voice_callback_router
 from backend.app.api.knowledge import router as knowledge_router
 from backend.app.api.firebase_health import router as firebase_health_router
+from backend.app.api.instructions import router as instructions_router
 
 api_router = APIRouter()
 
@@ -17,6 +18,7 @@ api_router.include_router(health_router)
 
 # Resource routers
 api_router.include_router(cases_router)
+api_router.include_router(instructions_router)
 api_router.include_router(tasks_router)
 api_router.include_router(reviews_router)
 api_router.include_router(providers_router)

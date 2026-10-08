@@ -11,7 +11,7 @@ class AuditLogBase(BaseModel):
     caseId: Optional[str] = None
     previous_state: Optional[Dict[str, Any]] = None
     new_state: Optional[Dict[str, Any]] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    metadata: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 
 class AuditLogCreate(AuditLogBase):

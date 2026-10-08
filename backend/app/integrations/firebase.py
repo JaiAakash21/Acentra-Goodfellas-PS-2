@@ -169,17 +169,19 @@ class InMemoryFirestore:
 
 # Global Mock instance
 _mock_firestore = InMemoryFirestore()
+_init_error: Optional[str] = None
 
 
 def init_firebase():
     """Initialize Firebase Admin SDK or prepare mock environment."""
-    global _firebase_initialized, _firestore_client, _auth_available
+    global _firebase_initialized, _firestore_client, _auth_available, _init_error
 
     if not settings.FIREBASE_ENABLED:
         logger.info("[Firebase] FIREBASE_ENABLED is False. Operating in local development/mock mode.")
         _firestore_client = _mock_firestore
         _auth_available = False
         _firebase_initialized = False
+        _init_error = None
         return
 
     try:
@@ -191,21 +193,24 @@ def init_firebase():
                 cred = credentials.Certificate(settings.FIREBASE_CREDENTIALS_PATH)
                 firebase_admin.initialize_app(cred, {"projectId": settings.FIREBASE_PROJECT_ID})
             else:
-                # Use Application Default Credentials or Project ID options
+                # Attempt Application Default Credentials with specified project
                 firebase_admin.initialize_app(options={"projectId": settings.FIREBASE_PROJECT_ID})
-        
+
         _firestore_client = firestore.client()
         _auth_available = True
         _firebase_initialized = True
-        logger.info(f"[Firebase] Initialized Firebase Admin SDK for project {settings.FIREBASE_PROJECT_ID}")
+        _init_error = None
+        logger.info(f"[Firebase] Initialized live Firebase Admin SDK for project {settings.FIREBASE_PROJECT_ID}")
     except Exception as e:
-        logger.warning(
-            f"[Firebase] Failed to initialize live Firebase Admin SDK ({e}). "
-            "Falling back to local development mock Firestore."
+        error_msg = str(e)
+        logger.error(
+            f"[Firebase] Real Firebase is enabled (FIREBASE_ENABLED=true) but initialization failed: {error_msg}. "
+            "Credentials must be supplied. Will NOT silently fall back to mock mode."
         )
-        _firestore_client = _mock_firestore
+        _firestore_client = None
         _auth_available = False
         _firebase_initialized = False
+        _init_error = error_msg
 
 
 def get_db():
@@ -213,16 +218,34 @@ def get_db():
     global _firestore_client
     if _firestore_client is None:
         init_firebase()
+    if _firestore_client is None and settings.FIREBASE_ENABLED:
+        raise RuntimeError(
+            f"Firebase is enabled (FIREBASE_ENABLED=true) but live Firestore client failed to initialize: {_init_error}. "
+            "Please provide a valid service-account key via FIREBASE_CREDENTIALS_PATH or configure GOOGLE_APPLICATION_CREDENTIALS."
+        )
     return _firestore_client
 
 
-def get_firebase_status() -> Dict[str, bool]:
+def get_firebase_status() -> Dict[str, Any]:
     """Return availability status of Firebase services without exposing credentials."""
-    return {
+    status_info: Dict[str, Any] = {
         "firebase_enabled": bool(settings.FIREBASE_ENABLED and _firebase_initialized),
-        "firestore_available": _firestore_client is not None,
+        "firestore_available": bool(_firestore_client is not None and _firebase_initialized),
         "auth_available": bool(settings.FIREBASE_ENABLED and _auth_available),
     }
+
+    if settings.FIREBASE_ENABLED and not _firebase_initialized:
+        status_info["status"] = "missing_credentials"
+        status_info["missing_credentials"] = [
+            "FIREBASE_CREDENTIALS_PATH (serviceAccountKey.json)",
+            "GOOGLE_APPLICATION_CREDENTIALS",
+        ]
+        status_info["error"] = _init_error
+    elif not settings.FIREBASE_ENABLED:
+        status_info["mode"] = "local_mock"
+        status_info["firestore_available"] = True
+
+    return status_info
 
 
 def verify_firebase_id_token(id_token: str) -> Dict[str, Any]:
