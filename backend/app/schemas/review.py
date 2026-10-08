@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Dict, Any
 from enum import Enum
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ReviewStatus(str, Enum):
@@ -19,23 +19,27 @@ class ReviewBase(BaseModel):
 
 
 class ReviewCreate(ReviewBase):
-    reviewer_id: str
-    reviewer_role: str = "clinician"
+    reviewer_id: Optional[str] = "reviewer-01"
+    reviewer_role: Optional[str] = "REVIEWER"
 
 
-class ReviewDecision(BaseModel):
+class ReviewResolution(BaseModel):
     decision: ReviewStatus
     reviewer_notes: Optional[str] = None
     clinical_rationale: Optional[str] = None
     modification_instructions: Optional[str] = None
 
 
+# Alias for backwards compatibility
+ReviewDecision = ReviewResolution
+
+
 class ReviewRead(ReviewBase):
     id: str
-    reviewer_id: str
-    reviewer_role: str
-    status: ReviewStatus
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
+    reviewer_id: Optional[str] = None
+    reviewer_role: Optional[str] = None
+    status: ReviewStatus = ReviewStatus.PENDING
+    created_at: str
+    updated_at: str
+    resolved_at: Optional[str] = None
+    resolution_details: Optional[Dict[str, Any]] = None

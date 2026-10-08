@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional, List, Union
 from enum import Enum
 from pydantic import BaseModel, ConfigDict
 
@@ -36,7 +36,7 @@ class CaseUpdate(BaseModel):
 class CaseRead(CaseBase):
     id: str
     status: CaseStatus
-    created_at: datetime
-    updated_at: datetime
+    created_at: Union[datetime, str]
+    updated_at: Union[datetime, str]
 
     model_config = ConfigDict(from_attributes=True)

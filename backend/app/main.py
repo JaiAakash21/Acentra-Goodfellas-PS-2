@@ -4,22 +4,27 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.config import settings
 from backend.app.api.router import api_router
 from backend.app.api.health import router as health_router
-from backend.app.db.session import engine
-from backend.app.models.base import Base
+from backend.app.integrations.firebase import init_firebase, get_firebase_status
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
     Application lifespan context:
-    Initializes database tables on startup (especially helpful for local dev and testing).
+    Initializes canonical Firebase Firestore operational database.
+    PostgreSQL is strictly isolated for offline analytics/archival.
     """
-    try:
-        # Create database tables if they do not exist
-        Base.metadata.create_all(bind=engine)
-    except Exception as e:
-        # Avoid crashing startup if remote DB is waiting for connection in container
-        print(f"[CareBridge DB] Note: Table creation skipped or delayed: {e}")
+    # Initialize canonical Firebase / Firestore provider
+    init_firebase()
+
+    # Relational analytics scaffolding (non-operational)
+    if settings.POSTGRES_ANALYTICS_ENABLED:
+        try:
+            from backend.app.db.session import engine
+            from backend.app.models.base import Base
+            Base.metadata.create_all(bind=engine)
+        except Exception as e:
+            print(f"[CareBridge Analytics] Note: Relational schema creation skipped: {e}")
     yield
 
 

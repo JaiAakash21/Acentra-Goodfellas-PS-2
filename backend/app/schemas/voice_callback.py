@@ -1,33 +1,33 @@
 from datetime import datetime
 from typing import Optional, Dict, Any
 from enum import Enum
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
-class CallStatus(str, Enum):
-    QUEUED = "queued"
-    RINGING = "ringing"
-    IN_PROGRESS = "in_progress"
-    COMPLETED = "completed"
-    FAILED = "failed"
-    BUSY = "busy"
-    NO_ANSWER = "no_answer"
+class VoiceCallbackOutcome(str, Enum):
+    CONFIRMED = "CONFIRMED"
+    NO_ANSWER = "NO_ANSWER"
+    ADMIN_BLOCKER = "ADMIN_BLOCKER"
+    CLINICAL_QUESTION = "CLINICAL_QUESTION"
+    RESCHEDULE_REQUEST = "RESCHEDULE_REQUEST"
+    DECLINED = "DECLINED"
 
 
 class VoiceCallbackPayload(BaseModel):
-    call_id: str
-    case_id: str
-    task_id: Optional[str] = None
-    patient_phone: str
-    status: CallStatus
+    call_id: Optional[str] = None
+    outcome: VoiceCallbackOutcome
+    patient_phone: Optional[str] = None
     duration_seconds: Optional[int] = 0
     transcript_summary: Optional[str] = None
-    patient_confirmed_appointment: Optional[bool] = None
-    needs_coordinator_escalation: bool = False
-    metadata: Dict[str, Any] = {}
+    patient_notes: Optional[str] = None
+    escalation_reason: Optional[str] = None
+    metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
 class VoiceCallbackResponse(BaseModel):
     acknowledged: bool = True
-    message: str = "Voice callback processed successfully"
-    escalation_triggered: bool = False
+    task_id: str
+    case_id: str
+    new_task_status: str
+    needs_review: bool = False
+    message: str

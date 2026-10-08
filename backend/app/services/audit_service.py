@@ -1,29 +1,37 @@
-from typing import List, Optional
-from sqlalchemy.orm import Session
-from backend.app.models.audit import AuditLog
-from backend.app.schemas.audit import AuditLogCreate
+from typing import List, Optional, Dict, Any
+from backend.app.integrations.firebase import get_db
+from backend.app.security.audit_context import record_audit_event
 
 
 class AuditService:
     @staticmethod
     def list_logs(
-        db: Session,
-        user_id: Optional[str] = None,
-        resource_type: Optional[str] = None,
+        case_id: Optional[str] = None,
+        entity: Optional[str] = None,
+        actor: Optional[str] = None,
         skip: int = 0,
-        limit: int = 100
-    ) -> List[AuditLog]:
-        query = db.query(AuditLog)
-        if user_id:
-            query = query.filter(AuditLog.user_id == user_id)
-        if resource_type:
-            query = query.filter(AuditLog.resource_type == resource_type)
-        return query.order_by(AuditLog.created_at.desc()).offset(skip).limit(limit).all()
+        limit: int = 100,
+    ) -> List[Dict[str, Any]]:
+        """
+        Query append-only audit trail from Firestore.
+        If case_id is specified, queries cases/{caseId}/audit; otherwise top-level audit collection.
+        """
+        db = get_db()
+        if case_id:
+            query = db.collection("cases").document(case_id).collection("audit")
+        else:
+            query = db.collection("audit")
 
-    @staticmethod
-    def create_log(db: Session, log_in: AuditLogCreate) -> AuditLog:
-        db_log = AuditLog(**log_in.model_dump())
-        db.add(db_log)
-        db.commit()
-        db.refresh(db_log)
-        return db_log
+        docs = [d.to_dict() for d in query.stream()]
+
+        # Filter in memory
+        filtered = []
+        for log in docs:
+            if entity and log.get("entity") != entity:
+                continue
+            if actor and log.get("actor") != actor:
+                continue
+            filtered.append(log)
+
+        filtered.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
+        return filtered[skip : skip + limit]

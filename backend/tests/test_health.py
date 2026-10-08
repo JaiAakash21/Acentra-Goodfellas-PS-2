@@ -16,6 +16,18 @@ def test_api_v1_health_check(client):
     assert data["status"] == "healthy"
 
 
+def test_firebase_health_check(client):
+    """Test /api/v1/integrations/firebase/health endpoint."""
+    response = client.get("/api/v1/integrations/firebase/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert "firebase_enabled" in data
+    assert "firestore_available" in data
+    assert "auth_available" in data
+    # In test mode without external credentials:
+    assert data["firestore_available"] is True
+
+
 def test_root_endpoint(client):
     """Test root informational endpoint."""
     response = client.get("/")

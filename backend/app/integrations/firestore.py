@@ -1,38 +1,49 @@
 """
-Firestore Realtime Projection Integration.
-Maintained by Member 4.
-Projects PostgreSQL updates to Firestore collections for frontend real-time feeds.
-PostgreSQL remains the single source of truth.
+Firestore Canonical Client & Realtime Update Helper.
+Firebase Firestore is the CANONICAL operational database / single source of truth.
 """
 from typing import Dict, Any, Optional
 import logging
+from backend.app.integrations.firebase import get_db
 
 logger = logging.getLogger(__name__)
 
 
 class FirestoreProjectionService:
-    """
-    Projector service pushing updates from PostgreSQL to Firestore.
-    """
+    """Helper for writing state changes to Firestore collections for realtime listeners."""
 
-    def __init__(self, project_id: Optional[str] = None):
-        self.project_id = project_id
-        self._connected = False
+    def __init__(self):
+        pass
+
+    @property
+    def db(self):
+        return get_db()
 
     def project_case_update(self, case_id: str, case_data: Dict[str, Any]) -> bool:
-        """Project updated case state to Firestore collection 'cases'."""
-        logger.info(f"[Firestore Scaffold] Projecting case update for {case_id}")
-        return True
+        try:
+            self.db.collection("cases").document(case_id).set(case_data, merge=True)
+            return True
+        except Exception as e:
+            logger.error(f"[Firestore] Failed writing case {case_id}: {e}")
+            return False
 
-    def project_task_update(self, task_id: str, task_data: Dict[str, Any]) -> bool:
-        """Project updated task state to Firestore collection 'tasks'."""
-        logger.info(f"[Firestore Scaffold] Projecting task update for {task_id}")
-        return True
+    def project_task_update(self, case_id: str, task_id: str, task_data: Dict[str, Any]) -> bool:
+        try:
+            self.db.collection("cases").document(case_id).collection("tasks").document(task_id).set(task_data, merge=True)
+            return True
+        except Exception as e:
+            logger.error(f"[Firestore] Failed writing task {task_id}: {e}")
+            return False
 
     def project_timeline_event(self, case_id: str, event_data: Dict[str, Any]) -> bool:
-        """Project new timeline event to Firestore collection 'timelines'."""
-        logger.info(f"[Firestore Scaffold] Projecting timeline event for {case_id}")
-        return True
+        try:
+            import uuid
+            event_id = event_data.get("id") or str(uuid.uuid4())
+            self.db.collection("cases").document(case_id).collection("execution").document(event_id).set(event_data, merge=True)
+            return True
+        except Exception as e:
+            logger.error(f"[Firestore] Failed writing execution event for case {case_id}: {e}")
+            return False
 
 
 firestore_client = FirestoreProjectionService()

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Union
 from enum import Enum
 from pydantic import BaseModel, ConfigDict
 
@@ -24,7 +24,7 @@ class TaskBase(BaseModel):
 
 
 class TaskCreate(TaskBase):
-    case_id: str
+    case_id: Optional[str] = None
 
 
 class TaskUpdate(BaseModel):
@@ -41,7 +41,7 @@ class TaskRead(TaskBase):
     id: str
     case_id: str
     status: TaskStatus
-    created_at: datetime
-    updated_at: datetime
+    created_at: Union[datetime, str]
+    updated_at: Union[datetime, str]
 
     model_config = ConfigDict(from_attributes=True)

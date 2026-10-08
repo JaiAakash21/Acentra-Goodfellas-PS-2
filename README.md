@@ -13,128 +13,71 @@ CareBridge coordinates patient transitions from acute hospital discharge through
                       +---------------------------------------+
                       |   Next.js Frontend (Member 3)         |
                       |   - Patient Recovery Dashboard        |
-                      |   - Coordinator / Clinician Portal    |
+                      |   - Coordinator / Reviewer Portal     |
                       |   - Human-in-the-Loop Review UI       |
+                      |   - Realtime Listeners (Firebase SDK) |
                       +-------------------+-------------------+
                                           |
                         HTTP REST / JSON  |   Realtime Subscriptions
-                                          |   (Firestore Client)
+                                          |   (Firebase Web SDK)
                                           v             ^
 +-----------------------------------------+----+        |
 |          FastAPI Backend Core (Member 1)     |        |
 |  - REST Endpoints (/cases, /tasks, /reviews) |        |
 |  - LangGraph Orchestrator & State Machine    |        |
-|  - RBAC & Minimum-Necessary Audit Logging   |        |
+|  - Firebase Admin SDK Token Verification     |        |
+|  - Append-Only Audit Logging                 |        |
 |  - Execution Summary Aggregator             |        |
-+---------+--------------------+---------------+        |
-          |                    |                        |
-          v                    v                        |
-+-------------------+  +-----------------------+        |
-|  PostgreSQL DB    |  | Extraction & AI Engine|        |
-|  (Single Source   |  | (Member 2)            |        |
-|   of Truth)       |  | - Structured NER      |        |
-+-------------------+  | - Safety Classifiers  |        |
-                       | - Patient Rewriter    |        |
-                       +-----------+-----------+        |
-                                   |                    |
-                                   v                    |
-                       +-----------------------+        |
-                       | Realtime Projections  |--------+
-                       | & Integrations        |
-                       | (Member 4)            |
-                       | - Firestore Projector |
-                       | - Provider Matching   |
-                       | - Voice Callbacks     |
-                       +-----------------------+
++---------------------+------------------------+        |
+                      |                                 |
+                      | Privileged Writes / Updates     |
+                      v                                 |
++----------------------------------------------+        |
+|      Firebase Firestore (CANONICAL DB)       |--------+
+|  - Single source of truth for all entities   |
+|  - Realtime updates projected to clients     |
++---------------------+------------------------+
+                      |
+                      v
++----------------------------------------------+
+| AI Extraction & Recommendation (Member 2)    |
+| Telephony & Voice Callbacks (Member 4)       |
+| Offline Analytics Scaffolding (PostgreSQL)   |
++----------------------------------------------+
 ```
 
 ### Key Principles
-1. **Single Source of Truth**: PostgreSQL stores all definitive records, state transitions, and audit logs.
-2. **Realtime Projections**: Firebase Firestore projects updates for live dashboards without being the primary write store.
-3. **Zero Autonomous Clinical Action**: Every clinical recommendation, dosage adjustment, or referral requires explicit human-in-the-loop sign-off before execution.
+1. **Firebase Firestore as Canonical Operational Database**: Firestore is the single source of truth for cases, patients, instructions, tasks, reviews, execution history, provider matching, and audit events.
+2. **PostgreSQL strictly for offline analytics**: PostgreSQL is preserved solely for future relational analytics/archival scaffolding and is NOT in the operational runtime path.
+3. **Zero Autonomous Clinical Action**: Every clinical recommendation or sensitive item requires explicit human review (`REVIEWER` or `ADMIN`) before execution.
 4. **Synthetic Data Only**: Strictly artificial patient and provider records (e.g. synthetic MRNs, generated clinical vignettes).
-5. **No Over-Engineering**: 24-hour hackathon prototype: single Docker service (PostgreSQL), modular monolithic backend, fast lightweight deployment.
+5. **No Over-Engineering**: 24-hour hackathon prototype: single Docker service for analytics (PostgreSQL), zero-dependency mock mode for local dev without credentials, modular monolithic backend.
 
 ---
 
-## 2. Team Ownership & Responsibilities
+## 2. Firestore Data Model
+
+- `patients/{patientId}` — Synthetic patient demographic and recovery profile
+- `users/{uid}` — User accounts with custom claims (`role`, `patient_id`)
+- `cases/{caseId}` — Hospital discharge coordination cases
+  - `instructions/{instructionId}` — Extracted clinical discharge instructions
+  - `tasks/{taskId}` — Actionable follow-up tasks (`requires_human_review`, status)
+  - `reviews/{reviewId}` — Human-in-the-loop review queue and clinical decisions
+  - `execution/{eventId}` — Chronological execution history (voice callbacks, reminders, review decisions)
+  - `audit/{eventId}` — Append-only audit trail
+- `providers/{providerId}` — Healthcare provider directory and network matching
+- `knowledge/{knowledgeId}` — Clinical context, warning signs, medication rules (linked via document IDs, no Neo4j)
+
+---
+
+## 3. Team Ownership & Responsibilities
 
 | Team Member | Domain & Ownership | Key Files & Modules |
 | :--- | :--- | :--- |
-| **Member 1** | **FastAPI Core & Orchestration**<br>• Core REST APIs (cases, tasks, reviews, execution summary)<br>• PostgreSQL schema & migrations<br>• LangGraph agent orchestration & task state machine<br>• RBAC & audit logging | `backend/app/main.py`<br>`backend/app/api/cases.py`<br>`backend/app/api/tasks.py`<br>`backend/app/api/reviews.py`<br>`backend/app/api/execution_summary.py`<br>`backend/app/orchestration/*`<br>`backend/app/security/*`<br>`backend/app/db/*` |
+| **Member 1** | **FastAPI Core & Orchestration**<br>• Core REST APIs (cases, tasks, reviews, execution summary)<br>• Firestore canonical state persistence<br>• LangGraph agent orchestration & task state machine<br>• Firebase Auth & append-only audit logging | `backend/app/main.py`<br>`backend/app/api/cases.py`<br>`backend/app/api/tasks.py`<br>`backend/app/api/reviews.py`<br>`backend/app/api/execution_summary.py`<br>`backend/app/orchestration/*`<br>`backend/app/security/*`<br>`backend/app/integrations/firebase.py` |
 | **Member 2** | **Document Extraction & Clinical AI Engine**<br>• Discharge summary text extraction<br>• LLM structured extraction (JSON schema)<br>• Recommendation engine & safety classification<br>• Patient-friendly instruction rewriting<br>• Clinical integrity checks | `backend/app/services/extraction_service.py`<br>`backend/app/services/recommendation_service.py`<br>`backend/app/orchestration/graph.py` |
-| **Member 3** | **Next.js Frontend & Dashboards**<br>• Patient dashboard & care plan<br>• Admin / coordinator dashboard<br>• Clinical review UI (one-click approve/modify/reject)<br>• Discharge timeline UI | `frontend/` (Next.js, TypeScript, React) |
-| **Member 4** | **Realtime, Integrations & Datasets**<br>• Firestore realtime projection service<br>• Provider matching & synthetic healthcare datasets<br>• Patient knowledge graph / wiki schema<br>• Telephony voice callback webhook integration<br>• Security, privacy, and end-to-end integration tests | `backend/app/integrations/firestore.py`<br>`backend/app/integrations/voice_callback.py`<br>`backend/app/api/voice_callback.py`<br>`backend/app/api/providers.py`<br>`backend/app/services/provider_service.py`<br>`backend/tests/` |
-
----
-
-## 3. Project Structure
-
-```
-acentra-final/
-├── .env.example                # Environment variables template
-├── .gitignore                  # Git ignore rules
-├── docker-compose.yml          # PostgreSQL single service
-├── README.md                   # System documentation
-├── backend/
-│   ├── requirements.txt        # Backend dependencies
-│   ├── app/
-│   │   ├── __init__.py
-│   │   ├── config.py           # Settings & environment parser
-│   │   ├── main.py             # FastAPI entrypoint & lifespan
-│   │   ├── api/                # API route handlers
-│   │   │   ├── health.py       # GET /health
-│   │   │   ├── cases.py        # /api/v1/cases
-│   │   │   ├── tasks.py        # /api/v1/tasks
-│   │   │   ├── reviews.py      # /api/v1/reviews (Human-in-the-loop)
-│   │   │   ├── providers.py    # /api/v1/providers
-│   │   │   ├── audit.py        # /api/v1/audit
-│   │   │   ├── execution_summary.py # /api/v1/execution-summary
-│   │   │   ├── voice_callback.py    # /api/v1/voice-callback
-│   │   │   └── router.py       # Aggregated API router
-│   │   ├── models/             # SQLAlchemy ORM models
-│   │   │   ├── base.py
-│   │   │   ├── case.py
-│   │   │   ├── task.py
-│   │   │   ├── review.py
-│   │   │   ├── provider.py
-│   │   │   └── audit.py
-│   │   ├── schemas/            # Pydantic validation schemas
-│   │   │   ├── common.py
-│   │   │   ├── case.py
-│   │   │   ├── task.py
-│   │   │   ├── review.py
-│   │   │   ├── provider.py
-│   │   │   ├── audit.py
-│   │   │   ├── execution_summary.py
-│   │   │   └── voice_callback.py
-│   │   ├── services/           # Service & business logic layer
-│   │   │   ├── case_service.py
-│   │   │   ├── task_service.py
-│   │   │   ├── review_service.py
-│   │   │   ├── provider_service.py
-│   │   │   ├── audit_service.py
-│   │   │   └── execution_summary_service.py
-│   │   ├── orchestration/      # LangGraph & state machine coordinator
-│   │   │   ├── state_machine.py
-│   │   │   └── graph.py
-│   │   ├── security/           # JWT, RBAC & audit helpers
-│   │   │   ├── rbac.py
-│   │   │   ├── auth.py
-│   │   │   └── audit_context.py
-│   │   ├── db/                 # Database engine & session
-│   │   │   ├── base.py
-│   │   │   └── session.py
-│   │   └── integrations/       # External service adapters
-│   │       ├── firestore.py
-│   │       └── voice_callback.py
-│   └── tests/                  # Pytest test suite
-│       ├── conftest.py
-│       ├── test_health.py
-│       └── test_scaffold.py
-└── frontend/                   # Member 3 UI space
-    └── README.md
-```
+| **Member 3** | **Next.js Frontend & Dashboards**<br>• Patient dashboard & care plan<br>• Admin / coordinator dashboard<br>• Clinical review UI (one-click approve/modify/reject)<br>• Discharge timeline UI with Firebase Web SDK listeners | `frontend/` (Next.js, TypeScript, React) |
+| **Member 4** | **Realtime, Integrations & Datasets**<br>• Firestore realtime schema & projection<br>• Provider matching & synthetic healthcare datasets<br>• Knowledge graph/wiki schema via document links<br>• Telephony voice callback webhook integration<br>• Security rules (`firestore.rules`) and integration tests | `backend/app/integrations/firebase.py`<br>`backend/app/api/voice_callback.py`<br>`backend/app/api/providers.py`<br>`backend/app/api/knowledge.py`<br>`firestore.rules`<br>`backend/tests/` |
 
 ---
 
@@ -142,82 +85,43 @@ acentra-final/
 
 ### Prerequisites
 - Python 3.11+
-- Docker & Docker Compose (for PostgreSQL)
 - Node.js 20+ (for Frontend)
+- Optional: Docker (if running PostgreSQL analytics container)
 
-### Step 1: Clone & Configure Environment
+### Step 1: Configure Environment
 ```bash
 cp .env.example .env
 ```
+*(By default, `FIREBASE_ENABLED=false` boots into local development mode with a built-in in-memory Firestore mock, requiring zero external credentials).*
 
-### Step 2: Start PostgreSQL Database
-```bash
-docker compose up -d
-```
-Verify PostgreSQL is ready:
-```bash
-docker compose ps
-```
-
-### Step 3: Install Backend Dependencies & Start FastAPI
-```bash
-# Create virtual environment
-python -m venv .venv
-
-# Activate virtual environment
-# Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
-source .venv/bin/activate
-
-# Install requirements
+### Step 2: Install Backend Dependencies & Start FastAPI
+```powershell
+# In PowerShell:
+.\.venv\Scripts\Activate.ps1
 pip install -r backend/requirements.txt
-
-# Run backend with live reload
 uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The backend will be available at:
+The backend is available at:
 - **API Root**: `http://localhost:8000/`
 - **Health Check**: `http://localhost:8000/health`
+- **Firebase Status**: `http://localhost:8000/api/v1/integrations/firebase/health`
 - **Swagger Documentation**: `http://localhost:8000/docs`
-- **ReDoc**: `http://localhost:8000/redoc`
 
-### Step 4: Run Tests
-```bash
-pytest backend/tests -v
+### Step 3: Run Tests
+```powershell
+.\.venv\Scripts\pytest backend/tests -v
 ```
 
 ---
 
-## 5. Environment Variables Reference
+## 5. Security & Roles
 
-| Variable | Description | Default Value | Required For |
-| :--- | :--- | :--- | :--- |
-| `ENVIRONMENT` | Environment name | `development` | Core |
-| `DEBUG` | FastAPI debug mode | `True` | Core |
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/carebridge_db` | Core DB |
-| `CORS_ORIGINS` | Comma-separated allowed CORS origins | `http://localhost:3000,http://127.0.0.1:3000` | Frontend Integration |
-| `SECRET_KEY` | JWT signing secret | `carebridge-hackathon-development-secret-key...` | Security |
-| `OPENAI_API_KEY` | LLM API key for extraction | `""` (empty for scaffold) | Member 2 (AI Engine) |
-| `FIREBASE_PROJECT_ID` | Firestore Project ID | `""` (empty for scaffold) | Member 4 (Realtime) |
-| `VOICE_CALLBACK_API_KEY`| Telephony provider key | `""` (empty for scaffold) | Member 4 (Voice) |
+Authentication is backed by **Firebase Authentication** using custom claims for roles:
+- `PATIENT` — Access restricted to own patient records and tasks (patient isolation enforced)
+- `COORDINATOR` — Operational care coordination, case creation, and task management
+- `REVIEWER` — Clinical review authority (approve, modify, reject high-risk actions)
+- `ADMIN` — System-wide management and audit review
 
----
-
-## 6. API Conventions & Guardrails
-
-1. **Base URL Prefix**: All resource endpoints are scoped to `/api/v1`.
-2. **Health Check**: Available at both `/health` and `/api/v1/health`.
-3. **HTTP Status Codes**:
-   - `200 OK`: Successful read/update
-   - `201 Created`: Resource created
-   - `400 Bad Request`: Validation failure
-   - `403 Forbidden`: Role permission denied
-   - `404 Not Found`: Resource does not exist
-4. **Role Headers for Rapid Local Testing**:
-   - Pass header `x-user-role: clinician` or `coordinator` or `admin` or `patient`
-   - Pass header `x-user-id: <user_id>`
-5. **Human-in-the-Loop Mandate**:
-   - Every clinical task has `requires_human_review=True` by default.
-   - Tasks cannot transition to completed status without an explicit approval recorded via `POST /api/v1/reviews/{id}/decision`.
+### Security Rules
+Direct client access is secured by [firestore.rules](file:///c:/Users/keshv/OneDrive/Desktop/acentra%20final/firestore.rules). Normal users cannot modify or delete append-only audit records.

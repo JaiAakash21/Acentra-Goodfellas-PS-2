@@ -1,74 +1,74 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from backend.app.db.session import get_db
-from backend.app.schemas.review import ReviewCreate, ReviewRead, ReviewDecision
+from backend.app.schemas.review import ReviewCreate, ReviewRead, ReviewResolution
 from backend.app.services.review_service import ReviewService
 from backend.app.security.auth import CurrentUser, require_roles
 from backend.app.security.rbac import Role
 from backend.app.security.audit_context import record_audit_event
-from backend.app.integrations.firestore import firestore_client
 
 router = APIRouter(prefix="/reviews", tags=["Reviews"])
 
 
-@router.get("/pending", response_model=List[ReviewRead], summary="List pending human-in-the-loop reviews")
-def list_pending_reviews(
+@router.get("", response_model=List[ReviewRead], summary="List clinical reviews")
+def list_reviews(
     case_id: Optional[str] = None,
-    db: Session = Depends(get_db),
-    current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.CLINICIAN, Role.COORDINATOR])),
+    status: Optional[str] = None,
+    current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.REVIEWER, Role.COORDINATOR])),
 ):
-    reviews = ReviewService.list_pending_reviews(db, case_id=case_id)
+    reviews = ReviewService.list_reviews(case_id=case_id, status=status)
     record_audit_event(
-        db=db,
-        user=current_user,
-        action="reviews:list_pending",
-        resource_type="reviews",
-        details=f"Retrieved {len(reviews)} pending clinical reviews",
+        actor=current_user.user_id,
+        role=current_user.role.value,
+        event="reviews:list",
+        entity="reviews",
+        entity_id="all",
+        metadata={"count": len(reviews), "status_filter": status, "case_id": case_id},
     )
     return reviews
 
 
-@router.post("", response_model=ReviewRead, status_code=status.HTTP_201_CREATED, summary="Submit clinical action for human review")
+@router.post("", response_model=ReviewRead, status_code=status.HTTP_201_CREATED, summary="Submit item for clinical review")
 def submit_for_review(
     review_in: ReviewCreate,
-    db: Session = Depends(get_db),
-    current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.CLINICIAN, Role.COORDINATOR])),
+    current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.COORDINATOR, Role.REVIEWER])),
 ):
-    review = ReviewService.create_review_request(db, review_in)
+    review = ReviewService.create_review(review_in.case_id, review_in)
     record_audit_event(
-        db=db,
-        user=current_user,
-        action="reviews:submit",
-        resource_type="review",
-        resource_id=review.id,
-        details=f"Submitted task {review.task_id} for clinical review",
+        actor=current_user.user_id,
+        role=current_user.role.value,
+        event="reviews:submit",
+        entity="review",
+        entity_id=review["id"],
+        case_id=review_in.case_id,
+        new_state={"status": review["status"], "task_id": review_in.task_id},
+        metadata={"clinical_rationale": review_in.clinical_rationale},
     )
-    firestore_client.project_timeline_event(review.case_id, {"type": "review_submitted", "review_id": review.id})
     return review
 
 
-@router.post("/{review_id}/decision", response_model=ReviewRead, summary="Record human-in-the-loop clinical decision")
-def apply_review_decision(
+@router.post("/{review_id}/resolve", response_model=ReviewRead, summary="Resolve a clinical review (Approve, Reject, Modify)")
+def resolve_review(
     review_id: str,
-    decision_in: ReviewDecision,
-    db: Session = Depends(get_db),
-    current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.CLINICIAN])),
+    resolution: ReviewResolution,
+    current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.REVIEWER])),
 ):
-    review = ReviewService.apply_decision(db, review_id, decision_in)
-    if not review:
+    """
+    Clinician/Reviewer human-in-the-loop decision resolution.
+    Strictly enforced: only REVIEWER and ADMIN roles are authorized.
+    """
+    resolved = ReviewService.resolve_review(
+        review_id=review_id,
+        resolution=resolution,
+        reviewer_user=current_user,
+    )
+    if not resolved:
         raise HTTPException(status_code=404, detail="Review item not found")
-    
-    record_audit_event(
-        db=db,
-        user=current_user,
-        action="reviews:decision",
-        resource_type="review",
-        resource_id=review_id,
-        details=f"Clinician decision '{decision_in.decision.value}' recorded with rationale: {decision_in.clinical_rationale}",
-    )
-    firestore_client.project_timeline_event(
-        review.case_id,
-        {"type": "review_decision", "review_id": review_id, "status": review.status}
-    )
-    return review
+    return resolved
+
+
+@router.get("/pending", response_model=List[ReviewRead], summary="List pending clinical reviews")
+def list_pending_reviews(
+    case_id: Optional[str] = None,
+    current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.REVIEWER, Role.COORDINATOR])),
+):
+    return ReviewService.list_reviews(case_id=case_id, status="pending")

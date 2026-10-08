@@ -7,10 +7,12 @@ from backend.app.api.providers import router as providers_router
 from backend.app.api.audit import router as audit_router
 from backend.app.api.execution_summary import router as execution_summary_router
 from backend.app.api.voice_callback import router as voice_callback_router
+from backend.app.api.knowledge import router as knowledge_router
+from backend.app.api.firebase_health import router as firebase_health_router
 
 api_router = APIRouter()
 
-# Core health endpoint mounted at API prefix and root
+# Core health endpoint mounted at API prefix
 api_router.include_router(health_router)
 
 # Resource routers
@@ -21,3 +23,5 @@ api_router.include_router(providers_router)
 api_router.include_router(audit_router)
 api_router.include_router(execution_summary_router)
 api_router.include_router(voice_callback_router)
+api_router.include_router(knowledge_router)
+api_router.include_router(firebase_health_router)

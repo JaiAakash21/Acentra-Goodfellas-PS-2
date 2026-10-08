@@ -1,55 +1,68 @@
-from typing import Optional
-from sqlalchemy.orm import Session
-from backend.app.models.case import Case
-from backend.app.models.task import Task
-from backend.app.models.review import Review
-from backend.app.schemas.execution_summary import ExecutionSummaryRead, TaskExecutionStatus
+from typing import Optional, Dict, Any, List
+from backend.app.integrations.firebase import get_db
+from backend.app.schemas.execution_summary import ExecutionSummaryRead
 
 
 class ExecutionSummaryService:
     @staticmethod
-    def get_summary_by_case(db: Session, case_id: str) -> Optional[ExecutionSummaryRead]:
-        case = db.query(Case).filter(Case.id == case_id).first()
-        if not case:
+    def get_summary_by_case(case_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Aggregate execution summary directly from canonical Firestore:
+        - cases/{caseId}
+        - cases/{caseId}/tasks
+        - cases/{caseId}/reviews
+        - cases/{caseId}/execution
+        """
+        db = get_db()
+        case_doc = db.collection("cases").document(case_id).get()
+        if not case_doc.exists:
             return None
 
-        tasks = db.query(Task).filter(Task.case_id == case_id).all()
-        task_statuses = []
-        pending_review_count = 0
-        approved_count = 0
-        completed_count = 0
+        case_data = case_doc.to_dict()
 
-        for t in tasks:
-            review = db.query(Review).filter(Review.task_id == t.id).first()
-            review_status = review.status if review else None
+        # Fetch subcollections
+        task_docs = [t.to_dict() for t in db.collection("cases").document(case_id).collection("tasks").stream()]
+        review_docs = [r.to_dict() for r in db.collection("cases").document(case_id).collection("reviews").stream()]
+        exec_docs = [e.to_dict() for e in db.collection("cases").document(case_id).collection("execution").stream()]
 
-            if t.status == "pending_review":
-                pending_review_count += 1
-            if review and review.status == "approved":
-                approved_count += 1
-            if t.status == "completed":
-                completed_count += 1
+        # Sort execution events chronologically
+        exec_docs.sort(key=lambda x: str(x.get("timestamp", "")))
 
-            task_statuses.append(
-                TaskExecutionStatus(
-                    task_id=t.id,
-                    title=t.title,
-                    category=t.category,
-                    status=t.status,
-                    requires_human_review=t.requires_human_review,
-                    review_status=review_status,
-                )
-            )
+        # Compute task metrics
+        total_tasks = len(task_docs)
+        pending = sum(1 for t in task_docs if t.get("status") == "pending")
+        completed = sum(1 for t in task_docs if t.get("status") == "completed")
+        needs_review = sum(1 for t in task_docs if t.get("status") == "pending_review")
 
-        return ExecutionSummaryRead(
-            case_id=case.id,
-            patient_id=case.patient_id,
-            status=case.status,
-            total_tasks=len(tasks),
-            pending_review_count=pending_review_count,
-            approved_count=approved_count,
-            completed_count=completed_count,
-            tasks=task_statuses,
-            last_orchestration_run=case.updated_at,
-            metadata={"synthetic_mrn": case.synthetic_mrn},
-        )
+        # Categorize appointment history
+        appointment_history = [
+            t for t in task_docs if t.get("category") == "appointment"
+        ]
+
+        # Extract reminder and call outcomes
+        reminder_call_outcomes = [
+            e for e in exec_docs if e.get("event_type") in ("voice_callback", "reminder_sent", "call_completed")
+        ]
+
+        # Extract reviewer resolutions
+        reviewer_resolutions = [
+            r for r in review_docs if r.get("status") in ("approved", "rejected", "modified") or r.get("resolved_at")
+        ]
+
+        return {
+            "case_id": case_id,
+            "patient_id": case_data.get("patient_id", "unknown"),
+            "discharge_date": case_data.get("discharge_date"),
+            "total_tasks": total_tasks,
+            "pending": pending,
+            "completed": completed,
+            "needs_review": needs_review,
+            "appointment_history": appointment_history,
+            "reminder_call_outcomes": reminder_call_outcomes,
+            "reviewer_resolutions": reviewer_resolutions,
+            "chronological_execution_history": exec_docs,
+            "metadata": {
+                "status": case_data.get("status"),
+                "synthetic_mrn": case_data.get("synthetic_mrn"),
+            }
+        }

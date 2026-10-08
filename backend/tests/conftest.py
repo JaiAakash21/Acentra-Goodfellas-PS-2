@@ -6,44 +6,55 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+
+from backend.app.config import settings
+# Force Firebase disabled mode during tests so Mock Firestore is used
+settings.FIREBASE_ENABLED = False
 
 from backend.app.main import app
-from backend.app.models.base import Base
-from backend.app.db.session import get_db
-
-# Use an in-memory SQLite database for isolated test execution
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
-
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-)
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+from backend.app.integrations.firebase import _mock_firestore
 
 
-@pytest.fixture(scope="session", autouse=True)
-def setup_test_db():
-    Base.metadata.create_all(bind=engine)
+@pytest.fixture(autouse=True)
+def clean_firestore():
+    """Reset the mock Firestore storage between tests."""
+    _mock_firestore.clear()
     yield
-    Base.metadata.drop_all(bind=engine)
-
-
-def override_get_db():
-    db = TestingSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-app.dependency_overrides[get_db] = override_get_db
+    _mock_firestore.clear()
 
 
 @pytest.fixture
 def client():
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def coordinator_headers():
+    return {"Authorization": "Bearer mock:COORDINATOR:coord-01"}
+
+
+@pytest.fixture
+def reviewer_headers():
+    return {"Authorization": "Bearer mock:REVIEWER:reviewer-01"}
+
+
+@pytest.fixture
+def admin_headers():
+    return {"Authorization": "Bearer mock:ADMIN:admin-01"}
+
+
+@pytest.fixture
+def patient_headers():
+    return {
+        "Authorization": "Bearer mock:PATIENT:PT-TEST-1001",
+        "x-patient-id": "PT-TEST-1001",
+    }
+
+
+@pytest.fixture
+def other_patient_headers():
+    return {
+        "Authorization": "Bearer mock:PATIENT:PT-OTHER-9999",
+        "x-patient-id": "PT-OTHER-9999",
+    }

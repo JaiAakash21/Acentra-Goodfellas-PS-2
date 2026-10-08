@@ -35,7 +35,8 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
     
-    # PostgreSQL Database URL
+    # Database Configuration (PostgreSQL preserved for offline analytics/archival only)
+    POSTGRES_ANALYTICS_ENABLED: bool = False
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
         "postgresql://postgres:postgres@localhost:5432/carebridge_db"
@@ -46,13 +47,17 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     
+    # Firebase Single Source of Truth Configuration
+    FIREBASE_ENABLED: bool = False
+    FIREBASE_PROJECT_ID: str = "carebridge-ai-ebd20"
+    FIREBASE_AUTH_DOMAIN: str = "carebridge-ai-ebd20.firebaseapp.com"
+    FIREBASE_CREDENTIALS_PATH: str = ""
+    
     # Member 2: AI / LLM extraction
     OPENAI_API_KEY: str = ""
     LLM_MODEL: str = "gpt-4o-mini"
     
-    # Member 4: Realtime projection & voice callback
-    FIREBASE_PROJECT_ID: str = ""
-    FIREBASE_CREDENTIALS_PATH: str = ""
+    # Telephony Integrations
     VOICE_CALLBACK_API_KEY: str = ""
     VOICE_CALLBACK_WEBHOOK_URL: str = ""
 
