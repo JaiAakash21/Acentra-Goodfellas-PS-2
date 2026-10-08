@@ -177,9 +177,11 @@ class VoiceCallService:
             }
 
             now_iso = datetime.now(timezone.utc).isoformat()
-            call_id = f"vapi-call-{uuid.uuid4().hex[:12]}"
 
             if dry_run:
+                # Dry-run: simulate provider acceptance without placing a real call.
+                # Used only for integration testing; never shown as "call initiated" in production.
+                call_id = f"dry-run-{uuid.uuid4().hex[:12]}"
                 provider_response = {
                     "id": call_id,
                     "status": "queued",
@@ -187,31 +189,59 @@ class VoiceCallService:
                     "customer": {"number": formatted_phone}
                 }
             else:
-                # 5. Execute HTTP POST to Vapi API
+                # 5. Execute real HTTP POST to Vapi outbound call API.
+                # call_id is NOT pre-generated — it comes from the provider response.
+                call_id = None
                 vapi_url = "https://api.vapi.ai/call/phone"
                 req_headers = {
                     "Authorization": f"Bearer {api_id}",
                     "Content-Type": "application/json",
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) CareBridge/1.0"
+                    "Accept": "application/json",
+                    # NOTE: 'CareBridge/1.0 Python/3.x' UA is required.
+                    # Generic Mozilla/Windows UA triggers Cloudflare 403 on api.vapi.ai.
+                    "User-Agent": f"CareBridge/1.0 Python/{'.'.join(str(x) for x in __import__('sys').version_info[:2])}"
                 }
                 req_data = json.dumps(vapi_payload).encode("utf-8")
                 req = urllib.request.Request(vapi_url, data=req_data, headers=req_headers, method="POST")
 
                 try:
-                    with urllib.request.urlopen(req, timeout=15) as resp:
+                    with urllib.request.urlopen(req, timeout=20) as resp:
                         res_body = resp.read().decode("utf-8")
                         provider_response = json.loads(res_body)
-                        call_id = provider_response.get("id", call_id)
+                        call_id = provider_response.get("id")
+                        if not call_id:
+                            raise HTTPException(
+                                status_code=status.HTTP_502_BAD_GATEWAY,
+                                detail="Voice provider accepted the request but returned no call ID.",
+                            )
                 except urllib.error.HTTPError as e:
-                    err_msg = e.read().decode("utf-8") if e.fp else str(e)
+                    err_body = e.read().decode("utf-8") if e.fp else ""
+                    # Surface Vapi-specific error messages clearly
+                    try:
+                        err_json = json.loads(err_body)
+                        provider_msg = err_json.get("message", err_body)
+                    except Exception:
+                        provider_msg = err_body or str(e)
+                    # International call restriction: explicit user-facing message
+                    if "international" in provider_msg.lower() or "free vapi" in provider_msg.lower():
+                        raise HTTPException(
+                            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                            detail=(
+                                "Unable to initiate CareBridge voice call: "
+                                "The configured outbound number does not support international calls (+91). "
+                                "Please contact the care team or upgrade the telephony plan."
+                            ),
+                        )
                     raise HTTPException(
                         status_code=status.HTTP_502_BAD_GATEWAY,
-                        detail=f"Call provider error ({e.code}): {err_msg}",
+                        detail=f"Unable to initiate CareBridge voice call: {provider_msg}",
                     )
+                except HTTPException:
+                    raise
                 except Exception as e:
                     raise HTTPException(
                         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                        detail=f"Failed to communicate with call provider: {str(e)}",
+                        detail=f"Unable to communicate with voice call provider: {str(e)}",
                     )
 
             # 6. Record Execution Event (VOICE_CALL_STARTED)

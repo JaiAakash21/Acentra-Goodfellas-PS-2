@@ -69,7 +69,8 @@ export const CriticalWarnings: React.FC<CriticalWarningsProps> = ({ patient, tas
       // 4-9. Resolve phone number from environment configuration (not permanently hard-coded)
       const configuredPhone = process.env.NEXT_PUBLIC_DEMO_PATIENT_PHONE;
 
-      // 10. Trigger backend call API via FastAPI proxy (keeps secrets safe on server)
+      // 10. Trigger backend call API via FastAPI proxy (keeps API credentials server-side).
+      // Real Vapi outbound call — no dry_run. Provider either accepts or rejects.
       const res = await apiFetch<{
         success: boolean;
         call_id: string;
@@ -81,9 +82,9 @@ export const CriticalWarnings: React.FC<CriticalWarningsProps> = ({ patient, tas
         body: JSON.stringify(configuredPhone ? { phone: configuredPhone } : {}),
       });
 
-      // 11. Show call status
+      // 11. Provider accepted the call — show confirmed status
       setCallStatus({
-        message: `CareBridge AI voice call initiated to ${res.phone}`,
+        message: `CareBridge AI call accepted — connecting to ${res.phone}`,
         type: 'success',
         callId: res.call_id,
       });
@@ -144,7 +145,7 @@ export const CriticalWarnings: React.FC<CriticalWarningsProps> = ({ patient, tas
             {isCalling ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-white" />
-                <span>Calling patient...</span>
+                <span>Initiating call...</span>
               </>
             ) : (
               <>
