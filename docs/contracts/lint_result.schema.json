@@ -1,0 +1,66 @@
+{
+  "properties": {
+    "instruction_id": {
+      "title": "Instruction Id",
+      "type": "string"
+    },
+    "evidence_valid": {
+      "title": "Evidence Valid",
+      "type": "boolean"
+    },
+    "completeness": {
+      "title": "Completeness",
+      "type": "string"
+    },
+    "actionability": {
+      "title": "Actionability",
+      "type": "string"
+    },
+    "date_integrity": {
+      "title": "Date Integrity",
+      "type": "string"
+    },
+    "conflict_status": {
+      "title": "Conflict Status",
+      "type": "string"
+    },
+    "duplicate_status": {
+      "title": "Duplicate Status",
+      "type": "string"
+    },
+    "instruction_integrity": {
+      "title": "Instruction Integrity",
+      "type": "string"
+    },
+    "clinical_sensitivity": {
+      "title": "Clinical Sensitivity",
+      "type": "string"
+    },
+    "requires_review": {
+      "title": "Requires Review",
+      "type": "boolean"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    }
+  },
+  "required": [
+    "instruction_id",
+    "evidence_valid",
+    "completeness",
+    "actionability",
+    "date_integrity",
+    "conflict_status",
+    "duplicate_status",
+    "instruction_integrity",
+    "clinical_sensitivity",
+    "requires_review",
+    "reasons"
+  ],
+  "title": "LintResult",
+  "type": "object"
+}

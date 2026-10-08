@@ -27,3 +27,14 @@ def test_analyze_document_golden_demo(mock_extract):
         if inst.title == "Continue previous regimen":
             assert lint.requires_review is True
             assert lint.clinical_sensitivity == "HIGH"
+
+def test_analyze_document_real_pdf():
+    with open("data/synthetic/sample_discharge/golden_discharge.pdf", "rb") as f:
+        pdf_bytes = f.read()
+    
+    result = analyze_document(pdf_bytes, "CASE-002", "DOC-002")
+    
+    assert result.document_id == "DOC-002"
+    assert len(result.instructions) == 6
+    assert result.summary.total == 6
+    assert result.overall_status == "REVIEW_REQUIRED"
