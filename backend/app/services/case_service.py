@@ -123,7 +123,11 @@ class CaseService:
         # 1. Write to canonical cases/{caseId}
         db.collection("cases").document(case_id).set(case_data)
 
-        # 2. Write/update patients/{patientId}
+        # 2. Write full summary text to Summary/Patient document as requested
+        if case_in.summary:
+            db.collection("Summary").document("Patient").set({"Summary": case_in.summary}, merge=True)
+
+        # 3. Write/update patients/{patientId}
         patient_ref = db.collection("patients").document(case_in.patient_id)
         if not patient_ref.get().exists:
             patient_ref.set({

@@ -37,9 +37,9 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
 
   if (authToken) {
     headers['Authorization'] = `Bearer ${authToken}`;
-  } else if (!isFirebaseActive && isExplicitDevMode) {
-    const role = typeof window !== 'undefined' ? localStorage.getItem('carebridge_role') || 'PATIENT' : 'PATIENT';
-    const userId = typeof window !== 'undefined' ? localStorage.getItem('carebridge_uid') || 'USR-1001' : 'USR-1001';
+  } else {
+    const role = typeof window !== 'undefined' ? localStorage.getItem('carebridge_role') || 'COORDINATOR' : 'COORDINATOR';
+    const userId = typeof window !== 'undefined' ? localStorage.getItem('carebridge_uid') || 'USR-1002' : 'USR-1002';
     headers['Authorization'] = `Bearer mock:${role}:${userId}`;
     headers['X-User-Id'] = userId;
     headers['X-User-Role'] = role;

@@ -61,6 +61,10 @@ async def analyze_document_text(
     Analyze plain-text discharge summary instructions using Member 2's AI extraction and linter.
     """
     try:
+        from backend.app.integrations.firestore import firestore_client
+        if payload.text:
+            firestore_client.save_patient_summary(payload.text)
+
         from carebridge.intelligence.models import ExtractedPage
         pages = [ExtractedPage(page_number=1, text=payload.text)]
         instructions = extract_instructions_with_ai(pages, payload.case_id)

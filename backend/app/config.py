@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     # Member 2: AI / LLM extraction
     OPENAI_API_KEY: str = ""
     LLM_MODEL: str = "gpt-4o-mini"
+    GEMINI_API_KEY: str = "AQ.Ab8RN6L9W3uZEIrafM8AKaEp-mMXzurqFrE0HZHPNtGfkSb4Uw"
+    GEMINI_MODEL: str = "gemini-1.5-flash"
     
     # Telephony Integrations
     VOICE_CALLBACK_API_KEY: str = ""

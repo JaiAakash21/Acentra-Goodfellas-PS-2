@@ -45,5 +45,14 @@ class FirestoreProjectionService:
             logger.error(f"[Firestore] Failed writing execution event for case {case_id}: {e}")
             return False
 
+    def save_patient_summary(self, summary_text: str) -> bool:
+        try:
+            self.db.collection("Summary").document("Patient").set({"Summary": summary_text}, merge=True)
+            logger.info("[Firestore] Saved full summary string to Summary/Patient document.")
+            return True
+        except Exception as e:
+            logger.error(f"[Firestore] Failed writing Summary/Patient: {e}")
+            return False
+
 
 firestore_client = FirestoreProjectionService()

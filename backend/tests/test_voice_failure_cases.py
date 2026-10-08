@@ -67,16 +67,17 @@ def test_failure_provider_failure_handled_safely(test_client, store):
     t = task_by_title(store, "Cardiology follow-up")
     task_id = t["task_id"]
 
-    with patch("urllib.request.urlopen", side_effect=Exception("Provider timeout")):
-        res = test_client.post(
-            f"/api/v1/tasks/{task_id}/voice-call?dry_run=false",
-            json={"phone": "8825816124"},
-            headers=COORD,
-        )
-        assert res.status_code in (502, 503)
-        data = res.json()
-        assert data["success"] is False
-        assert "call completed" not in str(data).lower()
+    with patch.dict("os.environ", {"VOICE_CALL_API_ID": "test-api-id-123"}):
+        with patch("urllib.request.urlopen", side_effect=Exception("Provider timeout")):
+            res = test_client.post(
+                f"/api/v1/tasks/{task_id}/voice-call?dry_run=false",
+                json={"phone": "8825816124"},
+                headers=COORD,
+            )
+            assert res.status_code in (502, 503)
+            data = res.json()
+            assert data["success"] is False
+            assert "call completed" not in str(data).lower()
 
 
 def test_failure_callback_unauthenticated(test_client, store):
