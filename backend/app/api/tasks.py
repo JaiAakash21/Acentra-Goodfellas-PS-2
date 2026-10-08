@@ -142,24 +142,29 @@ def generate_tasks_from_summary(
 
     for idx, inst in enumerate(instructions):
         t_id = f"task-gen-{idx + 1}-{uuid.uuid4().hex[:4]}"
-        t_type = (inst.category or "OTHER").upper()
-        if t_type not in ("MEDICATION", "APPOINTMENT", "TEST", "WOUND_CARE", "REHABILITATION", "DIET", "WARNING"):
+        inst_type_str = inst.type.value if hasattr(inst.type, 'value') else str(inst.type)
+        t_type = inst_type_str.upper()
+        if t_type not in ("MEDICATION", "APPOINTMENT", "TEST", "WOUND_CARE", "REHABILITATION", "DIET", "WARNING", "INSTRUCTION"):
             t_type = "OTHER"
 
         due_date = "2026-10-15"
         if t_type == "APPOINTMENT":
-            due_date = "2026-10-18"
+            due_date = "2026-10-20"
+        elif inst.date:
+            due_date = inst.date
 
-        raw_title = inst.field or inst.verbatim_citation or f"{t_type.capitalize()} Follow-up"
+        raw_title = inst.title or inst.original_text or f"{t_type.capitalize()} Follow-up"
         if len(raw_title) > 90:
             raw_title = raw_title[:90] + "..."
+
+        raw_desc = inst.original_text or inst.patient_text or inst.title or "Instruction extracted from clinical summary."
 
         task_item = {
             "id": t_id,
             "case_id": case_id,
             "patient_id": "SYN-PAT-001",
             "title": raw_title,
-            "description": inst.verbatim_citation or inst.field or f"Instruction extracted by Gemini AI: {inst.field}",
+            "description": raw_desc,
             "type": t_type,
             "category": t_type,
             "status": "PENDING",
@@ -175,7 +180,7 @@ def generate_tasks_from_summary(
             "evidence": {
                 "document_id": "Summary/Patient",
                 "page": 1,
-                "source_text": inst.verbatim_citation,
+                "source_text": inst.original_text or raw_title,
                 "section": t_type,
             }
         }

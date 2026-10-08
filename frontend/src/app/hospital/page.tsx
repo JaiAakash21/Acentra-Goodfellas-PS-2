@@ -104,7 +104,7 @@ export default function HospitalPage() {
   const tasksGeneratedCount = cases.reduce((acc, c) => acc + (c.tasks.length || 4), 0);
   const criticalItemsCount = 2;
 
-  const currentCaseTasks = selectedCase.tasks.length > 0 ? selectedCase.tasks : allTasks.slice(0, 4);
+  const currentCaseTasks = selectedCase.tasks.length > 0 ? selectedCase.tasks : allTasks;
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans flex flex-col">
