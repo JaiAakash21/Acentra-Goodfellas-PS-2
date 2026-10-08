@@ -53,6 +53,7 @@ async def analyze_document_file(
 
 
 @router.post("/analyze-text", response_model=APIResponse)
+@router.post("/analyze", response_model=APIResponse)
 async def analyze_document_text(
     payload: AnalyzeTextRequest,
     current_user: CurrentUser = Depends(require_roles([Role.COORDINATOR, Role.REVIEWER, Role.ADMIN])),
