@@ -2,9 +2,9 @@ import { CareTask, TaskStatus } from '@/types/task';
 import { initialMockTasks } from '@/data/mockTasks';
 import { apiFetch } from './apiClient';
 import { db } from './firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
 
-let tasksStore: CareTask[] = [...initialMockTasks];
+let tasksStore: CareTask[] = [];
 
 export const taskService = {
   async getTasks(patientId?: string): Promise<CareTask[]> {
@@ -14,8 +14,8 @@ export const taskService = {
         const mapped = data.map((t: any) => ({
           id: t.id || t.task_id,
           type: (t.type || t.category || 'OTHER').toUpperCase() as any,
-          title: t.title,
-          description: t.description || t.patient_friendly_text || '',
+          title: t.title || t.description,
+          description: t.description || t.patient_friendly_text || t.title || '',
           date: t.due_date || t.date || '2026-10-15',
           time: t.time || '10:00 AM',
           timeOfDay: t.timeOfDay || 'Morning',
@@ -36,13 +36,47 @@ export const taskService = {
         tasksStore = mapped;
         return mapped;
       }
-
-      // Auto-trigger Gemini task extraction from Firestore Summary/Patient if empty
-      return await this.generateTasksFromSummary();
     } catch (err) {
-      console.warn('[TaskService] Failed fetching live tasks from API, using fallback store:', err);
+      console.warn('[TaskService] Failed fetching live tasks from API, trying Firestore client SDK:', err);
     }
-    return Promise.resolve([...tasksStore]);
+
+    // Try reading directly from Firestore Client SDK
+    try {
+      const snap = await getDocs(collection(db, 'tasks'));
+      if (!snap.empty) {
+        const firestoreTasks: CareTask[] = snap.docs.map((docSnap) => {
+          const t = docSnap.data();
+          return {
+            id: docSnap.id,
+            type: (t.type || t.category || 'OTHER').toUpperCase() as any,
+            title: t.title || t.description || 'Care Task',
+            description: t.description || t.patient_friendly_text || t.title || '',
+            date: t.due_date || t.date || '2026-10-15',
+            time: t.time || '10:00 AM',
+            timeOfDay: t.timeOfDay || 'Morning',
+            status: (t.status || 'PENDING').toUpperCase() as TaskStatus,
+            location: t.location || 'Hospital Outpatient Clinic',
+            doctorName: t.doctorName || 'Dr. A. Sharma',
+            providerId: t.providerId || 'prov-1',
+            sourceEvidence: t.evidence ? {
+              taskId: docSnap.id,
+              sourceDocument: t.evidence.document_id || 'Summary/Patient',
+              sourcePage: 'Page 1',
+              extractionConfidence: 98,
+              verbatimCitation: t.evidence.source_text || '',
+              validationStatus: 'Extracted by Gemini 1.5 AI from Summary/Patient document.',
+            } : undefined,
+          };
+        });
+        tasksStore = firestoreTasks;
+        return firestoreTasks;
+      }
+    } catch (fsErr) {
+      console.warn('[TaskService] Firestore client SDK getDocs error:', fsErr);
+    }
+
+    // Auto-trigger Gemini task extraction from Firestore Summary/Patient if empty
+    return await this.generateTasksFromSummary();
   },
 
   async generateTasksFromSummary(): Promise<CareTask[]> {

@@ -152,12 +152,16 @@ def generate_tasks_from_summary(
         if t_type == "APPOINTMENT":
             due_date = "2026-10-18"
 
+        raw_title = inst.field or inst.verbatim_citation or f"{t_type.capitalize()} Follow-up"
+        if len(raw_title) > 90:
+            raw_title = raw_title[:90] + "..."
+
         task_item = {
             "id": t_id,
             "case_id": case_id,
             "patient_id": "SYN-PAT-001",
-            "title": inst.field or f"{t_type.capitalize()} Follow-up",
-            "description": inst.verbatim_citation or f"Instruction extracted by Gemini AI: {inst.field}",
+            "title": raw_title,
+            "description": inst.verbatim_citation or inst.field or f"Instruction extracted by Gemini AI: {inst.field}",
             "type": t_type,
             "category": t_type,
             "status": "PENDING",
