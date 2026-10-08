@@ -7,11 +7,7 @@ import { hospitalService } from '@/services/hospitalService';
 
 interface DischargeSummaryInputProps {
   selectedCase: HospitalCase;
-<<<<<<< HEAD
   onRunPipeline: () => void;
-=======
-  onRunPipeline: (customSummaryText?: string) => void;
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
   isPipelineRunning: boolean;
   onCaseCreated?: (newCase: HospitalCase) => void;
 }
@@ -28,17 +24,8 @@ export const DischargeSummaryInput: React.FC<DischargeSummaryInputProps> = ({
   const [isCreatingCase, setIsCreatingCase] = useState(false);
 
   React.useEffect(() => {
-<<<<<<< HEAD
     setSummaryText(selectedCase.rawSummaryText || '');
     setPatientName(selectedCase.patientName || 'Rajesh Kumar');
-=======
-    if (selectedCase.rawSummaryText) {
-      setSummaryText(selectedCase.rawSummaryText);
-    }
-    if (selectedCase.patientName) {
-      setPatientName(selectedCase.patientName);
-    }
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
   }, [selectedCase]);
 
   const handleIngestNewSummary = async () => {
@@ -47,11 +34,7 @@ export const DischargeSummaryInput: React.FC<DischargeSummaryInputProps> = ({
     const newCase = await hospitalService.createCaseFromSummary(summaryText, patientName);
     setIsCreatingCase(false);
     if (onCaseCreated) onCaseCreated(newCase);
-<<<<<<< HEAD
     onRunPipeline();
-=======
-    onRunPipeline(summaryText);
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
   };
 
   return (

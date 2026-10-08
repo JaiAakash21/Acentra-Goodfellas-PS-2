@@ -3,11 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 from typing import Any, Optional, Union, List
-<<<<<<< HEAD
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-=======
-from pydantic import BaseModel, ConfigDict, Field
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
 from app.models.enums import DateType, InstructionType, IntegrityStatus, LintStatus, Priority, SafetyStatus
 import app.models.enums as m1_enums
@@ -29,11 +25,8 @@ class TaskStatus(str, Enum):
     ACTIVE = "ACTIVE"
     REJECTED = "REJECTED"
     ESCALATED = "ESCALATED"
-<<<<<<< HEAD
     # Member 1 terminal state (name taken by the Member 4 value above)
     M1_COMPLETED = "COMPLETED"
-=======
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
 
 class TaskBase(BaseModel):
@@ -63,7 +56,6 @@ class TaskUpdate(BaseModel):
     assigned_role: Optional[str] = None
     due_date: Optional[str] = None
 
-<<<<<<< HEAD
     @field_validator("status", mode="before")
     @classmethod
     def normalize_status_case(cls, v: Any) -> Any:
@@ -81,8 +73,6 @@ class TaskUpdate(BaseModel):
                     return member.value
         return v
 
-=======
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
 class TaskRead(TaskBase):
     id: str

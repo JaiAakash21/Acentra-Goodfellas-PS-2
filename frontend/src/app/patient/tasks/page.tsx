@@ -5,15 +5,11 @@ import { CheckSquare, Filter } from 'lucide-react';
 import { usePatient } from '@/contexts/PatientContext';
 import { TaskCard } from '@/components/patient/TaskCard';
 import { EvidenceDrawer } from '@/components/patient/EvidenceDrawer';
-<<<<<<< HEAD
 import { ProviderModal } from '@/components/patient/ProviderModal';
 import { useLanguage } from '@/locales/LanguageContext';
 import { providerService } from '@/services/providerService';
 import { Provider } from '@/types/provider';
 import { CareTask } from '@/types/task';
-=======
-import { useLanguage } from '@/locales/LanguageContext';
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
 const filterOptions = ['ALL', 'PENDING', 'IN_PROGRESS', 'COMPLETED', 'NEEDS_REVIEW'] as const;
 type FilterType = (typeof filterOptions)[number];
@@ -23,13 +19,10 @@ export default function TasksPage() {
   const { t } = useLanguage();
   const [activeFilter, setActiveFilter] = useState<FilterType>('ALL');
   const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
-<<<<<<< HEAD
   
   // Provider Modal State
   const [providerId, setProviderId] = useState<string | null>(null);
   const [selectedProviders, setSelectedProviders] = useState<Provider[]>([]);
-=======
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
   const filteredTasks = useMemo(() => {
     if (activeFilter === 'ALL') return tasks;
@@ -45,7 +38,6 @@ export default function TasksPage() {
     await updateTaskStatus(taskId, nextStatus);
   };
 
-<<<<<<< HEAD
   const handleOpenProviderModal = async (task: CareTask) => {
     const allProviders = await providerService.getProviders();
     
@@ -71,8 +63,6 @@ export default function TasksPage() {
     setProviderId('open');
   };
 
-=======
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
   if (isLoading) {
     return <div className="min-h-[60vh] flex items-center justify-center text-slate-500">Loading tasks...</div>;
   }
@@ -124,11 +114,7 @@ export default function TasksPage() {
               key={task.id}
               task={task}
               onOpenEvidence={(id) => setEvidenceTaskId(id)}
-<<<<<<< HEAD
               onOpenProvider={handleOpenProviderModal}
-=======
-              onOpenProvider={() => undefined}
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
               onToggleStatus={handleToggleTaskStatus}
             />
           ))}
@@ -141,7 +127,6 @@ export default function TasksPage() {
         evidence={selectedEvidenceTask?.sourceEvidence || null}
         task={selectedEvidenceTask}
       />
-<<<<<<< HEAD
       
       <ProviderModal
         isOpen={!!providerId}
@@ -149,8 +134,6 @@ export default function TasksPage() {
         providers={selectedProviders}
         title={selectedProviders.length > 0 && (selectedProviders[0].specialty || '').toLowerCase().includes('cardio') ? 'Nearby Specialists & Clinics' : 'Nearby Diagnostic Centers'}
       />
-=======
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
     </div>
   );
 }

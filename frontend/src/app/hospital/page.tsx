@@ -53,17 +53,10 @@ export default function HospitalPage() {
 
   const selectedCase = cases.find((c) => c.id === selectedCaseId) || cases[0];
 
-<<<<<<< HEAD
   const handleRunPipeline = async () => {
     if (!selectedCase) return;
     setIsPipelineRunning(true);
     await hospitalService.runAgentPipeline(selectedCase.id, (steps) => {
-=======
-  const handleRunPipeline = async (customSummaryText?: string) => {
-    if (!selectedCase) return;
-    setIsPipelineRunning(true);
-    await hospitalService.runAgentPipeline(selectedCase.id, customSummaryText, (steps) => {
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
       setCases((prev) =>
         prev.map((c) => (c.id === selectedCase.id ? { ...c, workflowSteps: steps } : c))
       );
@@ -111,11 +104,7 @@ export default function HospitalPage() {
   const tasksGeneratedCount = cases.reduce((acc, c) => acc + (c.tasks.length || 4), 0);
   const criticalItemsCount = 2;
 
-<<<<<<< HEAD
   const currentCaseTasks = selectedCase.tasks.length > 0 ? selectedCase.tasks : allTasks.slice(0, 4);
-=======
-  const currentCaseTasks = selectedCase.tasks.length > 0 ? selectedCase.tasks : allTasks;
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans flex flex-col">

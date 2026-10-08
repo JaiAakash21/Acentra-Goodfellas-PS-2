@@ -185,19 +185,6 @@ def _golden_mock_extraction(text: str, case_id: str, page_num: int) -> List[Inst
             confidence=0.9,
         ))
 
-<<<<<<< HEAD
-    if not instructions and len(text) > 0 and "test_dummy" in text:
-         instructions.append(Instruction(
-            id=f"INS-{uuid.uuid4().hex[:8]}",
-            case_id=case_id,
-            type=InstructionType.TEST,
-            title="Dummy test",
-            original_text=text,
-            source_page=page_num,
-            source_span=(0, len(text)),
-            confidence=0.9,
-        ))
-=======
     # Dynamic line-by-line clinical instruction extractor for arbitrary discharge text
     lines = [l.strip() for l in text.split('\n') if l.strip()]
     for line in lines:
@@ -222,6 +209,32 @@ def _golden_mock_extraction(text: str, case_id: str, page_num: int) -> List[Inst
         elif any(w in l_lower for w in ['wound', 'puncture', 'dressing', 'gauze', 'clean', 'wash']):
             inst_type = InstructionType.INSTRUCTION
 
+        # Skip a line only when instructions extracted above already cover most of
+        # it (golden sentence-level matches can span a whole line) to avoid
+        # duplicate items without dropping genuinely new content.
+        covered_mask = [False] * len(line_clean)
+        for existing in instructions:
+            existing_text = (existing.original_text or "").strip()
+            if not existing_text:
+                continue
+            if existing_text in line_clean:
+                start = 0
+                while True:
+                    idx = line_clean.find(existing_text, start)
+                    if idx < 0:
+                        break
+                    for k in range(idx, idx + len(existing_text)):
+                        covered_mask[k] = True
+                    start = idx + 1
+        if line_clean and any(
+            (e.original_text or "").strip()
+            and line_clean in (e.original_text or "").strip()
+            for e in instructions
+        ):
+            continue
+        if line_clean and (sum(covered_mask) / len(line_clean)) >= 0.7:
+            continue
+
         # Prevent duplicate original_texts
         if not any(i.original_text == line_clean for i in instructions):
             instructions.append(Instruction(
@@ -236,7 +249,6 @@ def _golden_mock_extraction(text: str, case_id: str, page_num: int) -> List[Inst
                 actionability="ACTIONABLE" if inst_type != InstructionType.UNKNOWN else "NON_ACTIONABLE",
                 clinical_sensitivity="HIGH" if inst_type in (InstructionType.MEDICATION, InstructionType.WARNING) else "LOW"
             ))
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 
     return instructions
 
@@ -413,11 +425,7 @@ class RealLLMExtractor(BaseLLMExtractor):
 def get_llm_extractor() -> BaseLLMExtractor:
     # 1. Prefer Gemini API key if present
     gemini_key = os.environ.get("GEMINI_API_KEY")
-<<<<<<< HEAD
-    if gemini_key:
-=======
     if gemini_key and not gemini_key.startswith("AQ."):
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
         # Check if user provided standard AIza... Gemini key or API key string
         try:
             return GeminiLLMExtractor(api_key=gemini_key)

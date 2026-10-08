@@ -53,10 +53,7 @@ async def analyze_document_file(
 
 
 @router.post("/analyze-text", response_model=APIResponse)
-<<<<<<< HEAD
-=======
 @router.post("/analyze", response_model=APIResponse)
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 async def analyze_document_text(
     payload: AnalyzeTextRequest,
     current_user: CurrentUser = Depends(require_roles([Role.COORDINATOR, Role.REVIEWER, Role.ADMIN])),
@@ -71,8 +68,8 @@ async def analyze_document_text(
 
         from carebridge.intelligence.models import ExtractedPage
         pages = [ExtractedPage(page_number=1, text=payload.text)]
-        instructions = extract_instructions_with_ai(pages, payload.case_id)
-        lint_results = lint_instructions(instructions)
+        instructions, _ = extract_instructions_with_ai(pages, payload.case_id)
+        lint_results = lint_instructions(instructions, pages)
 
         needs_review = sum(1 for res in lint_results if res.requires_review)
         actionable = sum(1 for res in lint_results if res.actionability == "ACTIONABLE" and not res.requires_review)
@@ -109,7 +106,7 @@ async def lint_extracted_instructions(
     Checks: evidence citation, date integrity, clinical sensitivity, conflicts, duplicates.
     """
     try:
-        results = lint_instructions(payload.instructions)
+        results = lint_instructions(payload.instructions, [])
         return APIResponse(
             success=True,
             data=[r.model_dump() for r in results],

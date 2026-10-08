@@ -82,7 +82,6 @@ export const FollowUpTimeline: React.FC<FollowUpTimelineProps> = ({ events }) =>
                   )}
                 </div>
 
-<<<<<<< HEAD
                 {/* Date and Time Label */}
                 <div className="mt-3 flex flex-col items-center">
                   <div className="text-xs font-bold text-slate-800">
@@ -109,11 +108,6 @@ export const FollowUpTimeline: React.FC<FollowUpTimelineProps> = ({ events }) =>
                       })}
                     </div>
                   )}
-=======
-                {/* Date Label */}
-                <div className="mt-3 text-xs font-bold text-slate-800">
-                  {event.date.split('-').slice(1).reverse().join(' ')}
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
                 </div>
 
                 {/* Event Title */}

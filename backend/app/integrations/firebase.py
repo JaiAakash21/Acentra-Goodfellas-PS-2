@@ -15,10 +15,11 @@ _auth_available = False
 
 class MockDocSnapshot:
     """Mock Firestore Document Snapshot for local development/testing."""
-    def __init__(self, doc_id: str, data: Optional[Dict[str, Any]], exists: bool):
+    def __init__(self, doc_id: str, data: Optional[Dict[str, Any]], exists: bool, reference: Optional["MockDocReference"] = None):
         self.id = doc_id
         self._data = data
         self.exists = exists
+        self.reference = reference
 
     def to_dict(self) -> Optional[Dict[str, Any]]:
         if not self.exists or self._data is None:
@@ -36,8 +37,8 @@ class MockDocReference:
         store = self._collection._get_store()
         doc = store.get(self.id)
         if doc is None:
-            return MockDocSnapshot(self.id, None, exists=False)
-        return MockDocSnapshot(self.id, doc, exists=True)
+            return MockDocSnapshot(self.id, None, exists=False, reference=self)
+        return MockDocSnapshot(self.id, doc, exists=True, reference=self)
 
     def set(self, data: Dict[str, Any], merge: bool = False) -> None:
         store = self._collection._get_store()
@@ -102,7 +103,7 @@ class MockQuery:
                     matches = False
                     break
             if matches:
-                docs.append(MockDocSnapshot(doc_id, data, exists=True))
+                docs.append(MockDocSnapshot(doc_id, data, exists=True, reference=self._collection.document(doc_id)))
 
         if self._order_by_field:
             docs.sort(
@@ -149,6 +150,32 @@ class MockCollectionReference:
         return q.stream()
 
 
+class MockBatch:
+    """Mock Firestore WriteBatch supporting set()/delete() then commit()."""
+    def __init__(self, root_db: "InMemoryFirestore"):
+        self._root_db = root_db
+        self._ops: List[tuple] = []
+
+    def set(self, ref: MockDocReference, data: Dict[str, Any], merge: bool = False) -> "MockBatch":
+        self._ops.append(("set", ref, data, merge))
+        return self
+
+    def delete(self, ref: MockDocReference) -> "MockBatch":
+        self._ops.append(("delete", ref, None, False))
+        return self
+
+    def commit(self) -> List[MockDocReference]:
+        touched: List[MockDocReference] = []
+        for op, ref, data, merge in self._ops:
+            if op == "set":
+                ref.set(data, merge=merge)
+            else:
+                ref.delete()
+            touched.append(ref)
+        self._ops = []
+        return touched
+
+
 class InMemoryFirestore:
     """Thread-safe In-Memory Firestore simulation for zero-dependency local dev and testing."""
     def __init__(self):
@@ -161,6 +188,9 @@ class InMemoryFirestore:
 
     def collection(self, collection_path: str) -> MockCollectionReference:
         return MockCollectionReference(collection_path, collection_path, self)
+
+    def batch(self) -> MockBatch:
+        return MockBatch(self)
 
     def clear(self) -> None:
         """Reset all in-memory Firestore documents (useful in tests)."""

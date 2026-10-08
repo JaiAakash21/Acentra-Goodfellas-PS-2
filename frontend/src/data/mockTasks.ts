@@ -1,6 +1,5 @@
 import { CareTask } from '@/types/task';
 
-<<<<<<< HEAD
 export const initialMockTasks: CareTask[] = [
   {
     id: 'case001-1',
@@ -116,6 +115,3 @@ export const initialMockTasks: CareTask[] = [
     }
   }
 ];
-=======
-export const initialMockTasks: CareTask[] = [];
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65

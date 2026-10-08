@@ -2,7 +2,6 @@ import { Provider } from '@/types/provider';
 
 export const mockProviders: Provider[] = [
   {
-<<<<<<< HEAD
     id: 'PROV-001',
     name: 'Dr. S. Ranganathan',
     specialty: 'Cardiology',
@@ -11,21 +10,10 @@ export const mockProviders: Provider[] = [
     languages: ['English', 'Tamil'],
     compatibility: 100,
     phone: '9000000001',
-=======
-    id: 'prov-1',
-    name: 'Dr. S. Ranganathan',
-    specialty: 'Interventional Cardiology',
-    facility: 'Apex Heart Centre',
-    location: 'No. 42 Anna Salai, Chennai',
-    languages: ['English', 'Tamil (தமிழ்)', 'Hindi (हिन्दी)'],
-    compatibility: 100,
-    phone: '+91 44 2836 7000',
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
     availability: 'Mon - Sat (10:00 AM - 04:00 PM)',
     disclaimer: 'Informational provider match only — not a guaranteed appointment booking or endorsement.'
   },
   {
-<<<<<<< HEAD
     id: 'PROV-002',
     name: 'Dr. Priya Kumar',
     specialty: 'Physiotherapy',
@@ -132,17 +120,5 @@ export const mockProviders: Provider[] = [
     phone: '9000000010',
     availability: 'Mon - Sun (08:00 AM - 08:00 PM)',
     disclaimer: 'Informational provider match only — not a guaranteed appointment booking or endorsement.'
-=======
-    id: 'prov-2',
-    name: 'Metro Diagnostics & PathLab',
-    specialty: 'Clinical Hematology & Biochemistry',
-    facility: 'Metro Diagnostics Centre',
-    location: 'GST Road, Guindy, Chennai',
-    languages: ['English', 'Tamil (தமிழ்)'],
-    compatibility: 98,
-    phone: '+91 44 4900 1122',
-    availability: 'Open 24/7 (Home sample collection available)',
-    disclaimer: 'Informational diagnostic centre listing — please verify test preparation instructions.'
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
   }
 ];

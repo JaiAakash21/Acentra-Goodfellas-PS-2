@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> a4fdbadd73005ca757365670788ead9d06aa3b65
 # CareBridge
 
 > **Agentic Hospital Discharge & Follow-up Coordinator**  
