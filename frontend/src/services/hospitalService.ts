@@ -222,6 +222,10 @@ export const hospitalService = {
           text: targetCase.rawSummaryText,
         }),
       });
+      await apiFetch(`/tasks/generate-from-summary`, {
+        method: 'POST',
+        body: JSON.stringify({ text: targetCase.rawSummaryText }),
+      });
     } catch (err) {
       console.warn('[HospitalService] Live Gemini pipeline API trigger notice:', err);
     }

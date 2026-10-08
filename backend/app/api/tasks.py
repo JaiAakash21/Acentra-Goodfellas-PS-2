@@ -1,4 +1,5 @@
 from typing import List, Optional
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status
 from backend.app.schemas.task import TaskCreate, TaskRead, TaskUpdate
 from backend.app.services.task_service import TaskService
@@ -105,8 +106,13 @@ def list_all_tasks(
         return []
 
 
+class TaskGenPayload(BaseModel):
+    text: Optional[str] = None
+
+
 @router.post("/tasks/generate-from-summary", summary="Extract and split tasks from Summary/Patient text using Gemini 1.5 AI")
 def generate_tasks_from_summary(
+    payload: Optional[TaskGenPayload] = None,
     current_user: CurrentUser = Depends(require_roles([Role.ADMIN, Role.COORDINATOR, Role.REVIEWER, Role.PATIENT])),
 ):
     from backend.app.integrations.firestore import firestore_client
@@ -115,7 +121,10 @@ def generate_tasks_from_summary(
     import uuid
     from datetime import datetime, timezone
 
-    summary_text = firestore_client.get_summary_text()
+    summary_text = (payload.text if payload and payload.text else None) or firestore_client.get_summary_text()
+    if payload and payload.text:
+        firestore_client.save_patient_summary(payload.text)
+
     if not summary_text or len(summary_text.strip()) == 0:
         summary_text = (
             "Patient is discharged on Tab Aspirin 75mg daily in morning after food. "
@@ -171,7 +180,7 @@ def generate_tasks_from_summary(
         generated_tasks.append(task_item)
 
     if generated_tasks:
-        firestore_client.project_task_list(generated_tasks)
+        firestore_client.clear_and_project_task_list(generated_tasks)
 
     return {
         "success": True,

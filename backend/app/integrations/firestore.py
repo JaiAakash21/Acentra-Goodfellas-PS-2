@@ -79,5 +79,19 @@ class FirestoreProjectionService:
             logger.error(f"[Firestore] Failed bulk saving tasks: {e}")
             return False
 
+    def clear_and_project_task_list(self, tasks: list) -> bool:
+        try:
+            tasks_ref = self.db.collection("tasks")
+            existing_docs = tasks_ref.stream()
+            delete_batch = self.db.batch()
+            for doc in existing_docs:
+                delete_batch.delete(doc.reference)
+            delete_batch.commit()
+
+            return self.project_task_list(tasks)
+        except Exception as e:
+            logger.error(f"[Firestore] Failed clearing and writing tasks: {e}")
+            return False
+
 
 firestore_client = FirestoreProjectionService()
