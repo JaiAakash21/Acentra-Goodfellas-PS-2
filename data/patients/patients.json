@@ -1,0 +1,9 @@
+[
+  {
+    "patient_id": "SYN-PAT-001",
+    "name": "Arun Kumar",
+    "age": 52,
+    "preferred_language": "Tamil",
+    "case_id": "CASE-001"
+  }
+]

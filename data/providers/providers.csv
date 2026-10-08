@@ -1,0 +1,11 @@
+provider_id,name,specialty,facility,city,state,phone,languages
+PROV-001,Dr. S. Ranganathan,Cardiology,HeartCare Hospital,Chennai,Tamil Nadu,9000000001,English;Tamil
+PROV-002,Dr. Priya Kumar,Physiotherapy,Recovery Physio Centre,Chennai,Tamil Nadu,9000000002,English;Tamil
+PROV-003,Dr. Arun Mehta,Cardiology,City Heart Clinic,Chengalpattu,Tamil Nadu,9000000003,English;Hindi
+PROV-004,Dr. Meena Ravi,General Medicine,Wellness Medical Centre,Chennai,Tamil Nadu,9000000004,English;Tamil
+PROV-005,Metro Diagnostics,Pathology,Metro Lab,Chennai,Tamil Nadu,9000000005,English;Tamil
+PROV-006,Dr. Karthik Raj,Cardiology,Apex Cardiology Clinic,Chennai,Tamil Nadu,9000000006,English;Tamil;Telugu
+PROV-007,Dr. Lakshmi Narayan,Cardiology,Southern Heart Institute,Chennai,Tamil Nadu,9000000007,English;Tamil;Malayalam
+PROV-008,Apollo Diagnostics,Pathology,Apollo Lab,Chennai,Tamil Nadu,9000000008,English;Tamil;Hindi
+PROV-009,CareScan Diagnostics,Pathology & Imaging,CareScan Centre,Chennai,Tamil Nadu,9000000009,English;Tamil
+PROV-010,HealthPath Labs,Pathology,HealthPath Clinical Labs,Chennai,Tamil Nadu,9000000010,English;Tamil

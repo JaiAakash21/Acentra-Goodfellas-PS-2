@@ -1,0 +1,24 @@
+PATIENT DISCHARGE SUMMARY
+
+Patient ID: SYN-PAT-001
+Hospital: Asteria General Hospital
+Admission Date: 08 October 2026
+Discharge Date: 10 October 2026
+
+DISCHARGE INSTRUCTIONS
+
+1. Follow up with cardiology within 14 days.
+
+2. CBC in 5 days.
+
+3. Arrange physiotherapy next week.
+
+4. Continue prescribed medication.
+
+5. If dizziness worsens, contact your care team immediately.
+
+6. Continue previous regimen.
+
+7. Follow wound-care instructions provided by the hospital.
+
+8. Return to the hospital if you experience severe chest pain or difficulty breathing.
