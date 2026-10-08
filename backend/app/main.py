@@ -40,6 +40,17 @@ async def lifespan(app: FastAPI):
             Base.metadata.create_all(bind=engine)
         except Exception as e:
             print(f"[CareBridge Analytics] Note: Relational schema creation skipped: {e}")
+
+    try:
+        from scripts.seed_demo_data import seed
+        seed(get_store())
+    except Exception:
+        try:
+            from backend.scripts.seed_demo_data import seed
+            seed(get_store())
+        except Exception:
+            pass
+
     yield
 
 

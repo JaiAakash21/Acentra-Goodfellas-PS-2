@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     STORE_BACKEND: str = "memory"
     AUTH_MODE: str = "dev"
     VOICE_WEBHOOK_KEY: str = "test-key"
+    VOICE_CALL_API_ID: str = ""
+    VAPI_ASSISTANT_ID: str = "89a740a7-c22a-43cb-a478-a45b74828875"
+    VAPI_PHONE_NUMBER_ID: str = "a75bbfc1-eaf3-4c1c-8e36-3251aba61704"
+    VOICE_CALLBACK_URL: str = "https://automatically-containers-results-juice.trycloudflare.com/tasks/{task_id}/voice-callback"
 
     # Database Configuration (PostgreSQL preserved for offline analytics/archival only)
     POSTGRES_ANALYTICS_ENABLED: bool = False
@@ -104,6 +108,22 @@ class Settings(BaseSettings):
     @property
     def voice_webhook_key(self) -> str:
         return os.getenv("VOICE_WEBHOOK_KEY", self.VOICE_WEBHOOK_KEY)
+
+    @property
+    def voice_call_api_id(self) -> str:
+        return os.getenv("VOICE_CALL_API_ID", self.VOICE_CALL_API_ID)
+
+    @property
+    def vapi_assistant_id(self) -> str:
+        return os.getenv("VAPI_ASSISTANT_ID", self.VAPI_ASSISTANT_ID)
+
+    @property
+    def vapi_phone_number_id(self) -> str:
+        return os.getenv("VAPI_PHONE_NUMBER_ID", self.VAPI_PHONE_NUMBER_ID)
+
+    @property
+    def voice_callback_url(self) -> str:
+        return os.getenv("VOICE_CALLBACK_URL", self.VOICE_CALLBACK_URL)
 
     @property
     def cors_origins(self) -> List[str]:

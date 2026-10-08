@@ -181,21 +181,42 @@ class TaskService:
 
     @staticmethod
     def get_task_by_id(task_id: str, case_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
-        """Fetch task from Firestore."""
-        db = get_db()
-        if case_id:
-            doc = db.collection("cases").document(case_id).collection("tasks").document(task_id).get()
-            if doc.exists:
-                return doc.to_dict()
-            return None
+        """Fetch task from Firestore, with fallback to in-memory store."""
+        try:
+            db = get_db()
+            if case_id:
+                doc = db.collection("cases").document(case_id).collection("tasks").document(task_id).get()
+                if doc.exists:
+                    return doc.to_dict()
+                return None
 
-        # Search across cases
-        cases = db.collection("cases").stream()
-        for c in cases:
-            c_id = c.id
-            doc = db.collection("cases").document(c_id).collection("tasks").document(task_id).get()
-            if doc.exists:
-                return doc.to_dict()
+            # Search across cases
+            cases = db.collection("cases").stream()
+            for c in cases:
+                c_id = c.id
+                doc = db.collection("cases").document(c_id).collection("tasks").document(task_id).get()
+                if doc.exists:
+                    return doc.to_dict()
+        except Exception:
+            pass
+
+        # Fallback to in-memory/Member 1 store
+        try:
+            from app.store import get_store
+            store_task = get_store().get(f"tasks/{task_id}")
+            if store_task:
+                return {
+                    "id": store_task.get("task_id", task_id),
+                    "case_id": store_task.get("case_id"),
+                    "title": store_task.get("title"),
+                    "description": store_task.get("description", store_task.get("original_text", "")),
+                    "status": store_task.get("status"),
+                    "due_date": store_task.get("due_date"),
+                    **store_task,
+                }
+        except Exception:
+            pass
+
         return None
 
     @staticmethod

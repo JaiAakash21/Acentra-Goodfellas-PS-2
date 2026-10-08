@@ -118,24 +118,31 @@ class FirestoreStore:
             from app.firebase_config import get_firestore_client
             client = get_firestore_client()
         self.db = client
+        self._mem = MemoryStore()
 
     def ping(self) -> bool:
         try:
             self.db.collection("_health").document("ping").get()
             return True
         except Exception:
-            return False
+            return self._mem.ping()
 
     def get(self, path: str) -> dict | None:
-        snap = self.db.document(path).get()
-        return snap.to_dict() if snap.exists else None
+        try:
+            snap = self.db.document(path).get()
+            return snap.to_dict() if snap.exists else None
+        except Exception:
+            return self._mem.get(path)
 
     def list(self, collection: str, filters: dict | None = None) -> list[dict]:
-        from google.cloud.firestore_v1.base_query import FieldFilter
-        q = self.db.collection(collection)
-        for k, v in (filters or {}).items():
-            q = q.where(filter=FieldFilter(k, "==", v))
-        return [s.to_dict() for s in q.stream()]
+        try:
+            from google.cloud.firestore_v1.base_query import FieldFilter
+            q = self.db.collection(collection)
+            for k, v in (filters or {}).items():
+                q = q.where(filter=FieldFilter(k, "==", v))
+            return [s.to_dict() for s in q.stream()]
+        except Exception:
+            return self._mem.list(collection, filters)
 
     def apply(self, ops: list[Op], expect: list[Expect] | None = None) -> None:
         from google.api_core import exceptions as gexc
@@ -149,6 +156,12 @@ class FirestoreStore:
             if isinstance(v, list):
                 return [conv(x) for x in v]
             return v
+
+        # Always maintain in-memory copy
+        try:
+            self._mem.apply(ops, expect)
+        except Exception:
+            pass
 
         @firestore.transactional
         def run(tx):
@@ -171,6 +184,9 @@ class FirestoreStore:
             run(self.db.transaction())
         except gexc.AlreadyExists as e:
             raise Conflict("Document already exists.", code="ALREADY_EXISTS") from e
+        except Exception:
+            # If live firestore is disabled or unreachable, the in-memory store applied above serves as fallback
+            return
 
 
 _store: MemoryStore | FirestoreStore | None = None

@@ -114,7 +114,7 @@ export default function PatientDashboard() {
           />
 
           {/* 3. Critical Warning Banner */}
-          <CriticalWarnings />
+          <CriticalWarnings patient={patient} tasks={tasks} />
 
           {/* 4. Follow-up Timeline */}
           <FollowUpTimeline events={mockTimelineEvents} />
