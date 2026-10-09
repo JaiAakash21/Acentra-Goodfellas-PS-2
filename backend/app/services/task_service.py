@@ -81,7 +81,10 @@ def tasks_for_case(
 ) -> list[CareTask]:
     stmt = (
         select(CareTask)
-        .options(selectinload(CareTask.instruction))
+        .options(
+            selectinload(CareTask.instruction),
+            selectinload(CareTask.completions),
+        )
         .where(CareTask.case_id == case_id)
     )
     if not include_inactive:

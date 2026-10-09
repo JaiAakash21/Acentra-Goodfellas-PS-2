@@ -13,6 +13,7 @@ import type {
   AskResponse,
   AuditEntry,
   CalendarDay,
+  CaseTask,
   CaseDocument,
   CaseDocumentDetail,
   CaseMetrics,
@@ -301,7 +302,7 @@ export const api = {
   caseInstructions: (caseId: number) =>
     request<Instruction[]>(`/cases/${caseId}/instructions`),
 
-  caseTasks: (caseId: number) => request<Task[]>(`/cases/${caseId}/tasks`),
+  caseTasks: (caseId: number) => request<CaseTask[]>(`/cases/${caseId}/tasks`),
 
   // --- Reviews ------------------------------------------------------------
   listReviews: (

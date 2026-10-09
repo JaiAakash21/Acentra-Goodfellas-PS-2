@@ -36,11 +36,11 @@ import {
 } from "@/lib/format";
 import type {
   AgentRun,
+  CaseTask,
   CaseDocument,
   CaseDocumentDetail,
   CaseSummary,
   Instruction,
-  Task,
 } from "@/types/api";
 
 export default function CaseDetailPage() {
@@ -59,12 +59,14 @@ function CaseWorkspace() {
   const [documents, setDocuments] = useState<CaseDocument[]>([]);
   const [runs, setRuns] = useState<AgentRun[]>([]);
   const [instructions, setInstructions] = useState<Instruction[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasks, setTasks] = useState<CaseTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [taskRefreshError, setTaskRefreshError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [running, setRunning] = useState(false);
+  const [refreshingTasks, setRefreshingTasks] = useState(false);
   const [preview, setPreview] = useState<CaseDocumentDetail | null>(null);
   const [evidenceFor, setEvidenceFor] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -99,6 +101,31 @@ function CaseWorkspace() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const refreshTasks = useCallback(async () => {
+    if (!Number.isFinite(caseId)) return;
+    setRefreshingTasks(true);
+    try {
+      setTasks(await api.caseTasks(caseId));
+      setTaskRefreshError(null);
+    } catch (err) {
+      setTaskRefreshError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not refresh patient task completion status.",
+      );
+    } finally {
+      setRefreshingTasks(false);
+    }
+  }, [caseId]);
+
+  useEffect(() => {
+    if (!Number.isFinite(caseId)) return;
+    const interval = window.setInterval(() => {
+      void refreshTasks();
+    }, 15_000);
+    return () => window.clearInterval(interval);
+  }, [caseId, refreshTasks]);
 
   const onUpload = async (file: File) => {
     setUploading(true);
@@ -355,8 +382,22 @@ function CaseWorkspace() {
         <Card>
           <CardHeader
             title="Follow-up tasks"
-            subtitle="Only active tasks are visible to the patient."
+            subtitle="Completion is self-reported by the patient and is not clinical verification."
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => void refreshTasks()}
+                disabled={refreshingTasks}
+              >
+                {refreshingTasks ? "Refreshing…" : "Refresh status"}
+              </Button>
+            }
           />
+          {taskRefreshError ? (
+            <div className="px-5 pt-4">
+              <ErrorNotice message={taskRefreshError} />
+            </div>
+          ) : null}
           <div className="px-5 py-4">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -366,6 +407,7 @@ function CaseWorkspace() {
                     <th scope="col" className="py-2 pr-4 font-medium">Type</th>
                     <th scope="col" className="py-2 pr-4 font-medium">Due</th>
                     <th scope="col" className="py-2 pr-4 font-medium">Repeats</th>
+                    <th scope="col" className="py-2 pr-4 font-medium">Completion</th>
                     <th scope="col" className="py-2 font-medium">Visible to patient</th>
                   </tr>
                 </thead>
@@ -383,6 +425,31 @@ function CaseWorkspace() {
                         {task.recurrence === "NONE"
                           ? "—"
                           : task.recurrence.replace(/_/g, " ").toLowerCase()}
+                      </td>
+                      <td className="py-2.5 pr-4">
+                        {task.patient_completion_count > 0 ? (
+                          <div className="space-y-1">
+                            <Badge tone="green">Completed</Badge>
+                            <p className="text-xs text-ink-500">
+                              {task.patient_completion_count} patient-reported{" "}
+                              {task.patient_completion_count === 1
+                                ? "completion"
+                                : "completions"}
+                            </p>
+                            {task.latest_patient_completion_date ? (
+                              <p className="text-xs text-ink-500">
+                                Latest:{" "}
+                                {formatDate(task.latest_patient_completion_date)}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : task.is_active ? (
+                          <span className="text-xs text-ink-500">
+                            Not completed yet
+                          </span>
+                        ) : (
+                          <span className="text-xs text-ink-400">—</span>
+                        )}
                       </td>
                       <td className="py-2.5">
                         {task.is_active ? (

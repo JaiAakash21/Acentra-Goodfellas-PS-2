@@ -93,7 +93,7 @@ function PatientRegister() {
           </div>
           <Button
             onClick={() => setShowCreate(true)}
-            className="w-full bg-white text-teal-900 shadow-sm hover:bg-teal-50 sm:w-auto"
+            className="w-full bg-black text-teal-900 shadow-sm hover:bg-teal-50 sm:w-auto"
           >
             <svg
               aria-hidden="true"

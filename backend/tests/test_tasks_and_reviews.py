@@ -356,6 +356,44 @@ def test_completion_persists_and_updates_progress(client, db, seeded):
     assert matching["is_completed"] is True
 
 
+def test_hospital_case_tasks_show_patient_reported_completions(client, db, seeded):
+    run_case1(db, seeded)
+    staff = login(client, "staff.a@test.local")
+    patient = login(client, "p1@test.local")
+    occurrence = _first_today_occurrence(client, patient)
+
+    initial = client.get(
+        f"/api/v1/cases/{seeded['case_1'].id}/tasks",
+        headers=auth_headers(staff),
+    )
+    assert initial.status_code == 200, initial.text
+    initial_task = next(
+        task for task in initial.json() if task["id"] == occurrence["task_id"]
+    )
+    assert initial_task["patient_completion_count"] == 0
+    assert initial_task["latest_patient_completion_at"] is None
+
+    completion = client.post(
+        f"/api/v1/tasks/{occurrence['task_id']}/occurrences/"
+        f"{occurrence['occurrence_key']}/complete",
+        headers=auth_headers(patient),
+        json={},
+    )
+    assert completion.status_code == 201, completion.text
+
+    refreshed = client.get(
+        f"/api/v1/cases/{seeded['case_1'].id}/tasks",
+        headers=auth_headers(staff),
+    )
+    assert refreshed.status_code == 200, refreshed.text
+    completed_task = next(
+        task for task in refreshed.json() if task["id"] == occurrence["task_id"]
+    )
+    assert completed_task["patient_completion_count"] == 1
+    assert completed_task["latest_patient_completion_date"] == occurrence["occurrence_date"]
+    assert completed_task["latest_patient_completion_at"] is not None
+
+
 def test_duplicate_completion_is_prevented(client, db, seeded):
     run_case1(db, seeded)
     session = login(client, "p1@test.local")

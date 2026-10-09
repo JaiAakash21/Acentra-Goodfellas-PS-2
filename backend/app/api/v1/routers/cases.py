@@ -6,6 +6,7 @@ their plan through /patients and /tasks, never through case internals.
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, status
@@ -95,6 +96,12 @@ class PipelineRunRequest(BaseModel):
     document_id: int | None = None
     force: bool = False
     idempotency_key: str | None = Field(default=None, max_length=100)
+
+
+class CaseTaskResponse(TaskResponse):
+    patient_completion_count: int = 0
+    latest_patient_completion_at: datetime | None = None
+    latest_patient_completion_date: date | None = None
 
 
 def _to_case_response(case: DischargeCase) -> CaseResponse:
@@ -335,14 +342,25 @@ def list_instructions(
 
 
 @router.get(
-    "/{case_id}/tasks", response_model=list[TaskResponse], summary="Tasks for a case"
+    "/{case_id}/tasks", response_model=list[CaseTaskResponse], summary="Tasks for a case"
 )
 def list_case_tasks(
     case_id: int,
     current: CurrentUser = Depends(require_staff),
     db: Session = Depends(get_db),
-) -> list[TaskResponse]:
+) -> list[CaseTaskResponse]:
     case = case_service.get_case(db, case_id)
     assert_hospital_scope(current, case.hospital_id)
     rows = task_service.tasks_for_case(db, case_id=case_id)
-    return [TaskResponse.model_validate(t) for t in rows]
+    responses: list[CaseTaskResponse] = []
+    for task in rows:
+        response = CaseTaskResponse.model_validate(task)
+        response.patient_completion_count = len(task.completions)
+        latest_completion = max(
+            task.completions, key=lambda completion: completion.completed_at, default=None
+        )
+        if latest_completion is not None:
+            response.latest_patient_completion_at = latest_completion.completed_at
+            response.latest_patient_completion_date = latest_completion.occurrence_date
+        responses.append(response)
+    return responses

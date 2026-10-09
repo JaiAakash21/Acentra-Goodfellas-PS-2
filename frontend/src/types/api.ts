@@ -128,6 +128,12 @@ export interface Task {
   created_by_agent: string | null;
 }
 
+export interface CaseTask extends Task {
+  patient_completion_count: number;
+  latest_patient_completion_at: string | null;
+  latest_patient_completion_date: string | null;
+}
+
 export interface Occurrence {
   task_id: number;
   occurrence_key: string;
