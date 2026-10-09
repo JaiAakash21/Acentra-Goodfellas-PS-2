@@ -7,32 +7,6 @@ import { Button, Field, SyntheticBanner, inputClass } from "@/components/ui";
 import { portalPathFor, useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 
-const DEMO_ACCOUNTS = [
-  {
-    role: "Patient",
-    email: "patient.anandhi@carebridge.local",
-    note: "Cardiology case, prefers Tamil",
-  },
-  {
-    role: "Patient",
-    email: "patient.karthik@carebridge.local",
-    note: "Orthopaedic case, English",
-  },
-  {
-    role: "Patient",
-    email: "patient.meena@carebridge.local",
-    note: "Deliberately ambiguous case, Hindi",
-  },
-  {
-    role: "Hospital authority",
-    email: "authority@carebridge.local",
-    note: "Scoped to both demo hospitals",
-  },
-  { role: "Admin", email: "admin@carebridge.local", note: "Reference data & audit" },
-];
-
-const DEMO_PASSWORD = "CareBridge#2026";
-
 export default function LoginPage() {
   const router = useRouter();
   const { user, loading, signIn } = useAuth();
@@ -65,14 +39,8 @@ export default function LoginPage() {
     }
   };
 
-  const applyDemoAccount = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword(DEMO_PASSWORD);
-    setError(null);
-  };
-
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
+    <div className="flex min-h-screen flex-col">
       <section className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
         <div className="w-full max-w-md">
           <div className="mb-7 flex items-center gap-2.5">
@@ -141,39 +109,6 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <aside className="border-t border-ink-200 bg-white px-5 py-8 sm:px-8 lg:w-[26rem] lg:border-l lg:border-t-0">
-        <h2 className="text-sm font-semibold text-ink-900">
-          Local demo accounts
-        </h2>
-        <p className="mt-1 text-xs text-ink-500">
-          Seeded by <code className="font-mono">scripts/seed_demo_data.py</code>{" "}
-          for local development only. They are refused outside a development
-          environment. Do not reuse this password anywhere real.
-        </p>
-        <p className="mt-3 rounded-lg bg-ink-100 px-3 py-2 font-mono text-xs text-ink-800">
-          {DEMO_PASSWORD}
-        </p>
-
-        <ul className="mt-4 space-y-2">
-          {DEMO_ACCOUNTS.map((account) => (
-            <li key={account.email}>
-              <button
-                type="button"
-                onClick={() => applyDemoAccount(account.email)}
-                className="w-full rounded-lg border border-ink-200 px-3 py-2.5 text-left transition hover:border-teal-300 hover:bg-teal-50"
-              >
-                <p className="text-xs font-semibold uppercase tracking-wide text-teal-800">
-                  {account.role}
-                </p>
-                <p className="mt-0.5 break-all font-mono text-xs text-ink-700">
-                  {account.email}
-                </p>
-                <p className="mt-0.5 text-xs text-ink-500">{account.note}</p>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
     </div>
   );
 }
