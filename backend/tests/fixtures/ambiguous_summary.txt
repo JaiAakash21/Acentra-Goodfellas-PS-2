@@ -1,0 +1,39 @@
+SYNTHETIC DISCHARGE SUMMARY — FOR DEMONSTRATION ONLY
+Riverside Community Hospital (synthetic facility)
+
+PATIENT DETAILS
+Patient Name: Meena Joseph (synthetic record)
+Synthetic MRN: SYN-AMBG-0003
+Age / Sex: 66 / Female
+Department: General Medicine
+Attending Consultant: Dr. A. Rahman (synthetic)
+Date of Admission: 2026-09-25
+
+DIAGNOSIS
+Primary Diagnosis: Type 2 diabetes mellitus with poor glycaemic control.
+
+DISCHARGE MEDICATIONS
+- Continue cardiac medication as advised
+- Tab. Metformin as before
+- Insulin to be titrated as needed
+- Stop Glimepiride
+- Continue Glimepiride at the previous dose
+- Tab. Amlodipine 5 mg once daily
+
+FOLLOW-UP
+- Follow up soon in the diabetes clinic
+- Review with the physician when convenient
+
+INVESTIGATIONS
+- Repeat blood tests periodically
+- HbA1c on 14/10/2026
+
+GENERAL CARE
+- Continue the usual diet
+- Monitor sugars regularly and adjust as needed
+- Walk daily as tolerated
+
+EMERGENCY WARNING SIGNS
+- If you feel giddy, sweaty or confused, take sugar and contact the hospital immediately
+
+Signature: Dr. A. Rahman (synthetic)

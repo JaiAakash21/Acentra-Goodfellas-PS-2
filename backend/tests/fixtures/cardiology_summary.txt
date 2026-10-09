@@ -1,0 +1,51 @@
+SYNTHETIC DISCHARGE SUMMARY — FOR DEMONSTRATION ONLY
+Meridian General Hospital (synthetic facility)
+
+PATIENT DETAILS
+Patient Name: Anandhi Raman (synthetic record)
+Synthetic MRN: SYN-CARD-0001
+Age / Sex: 58 / Female
+Ward: Cardiology
+Department: Cardiology
+Attending Consultant: Dr. S. Venkatesh (synthetic)
+Date of Admission: 2026-09-22
+Date of Discharge: 2026-09-28
+
+DIAGNOSIS
+Primary Diagnosis: Acute coronary syndrome, managed medically. Hypertension.
+
+HOSPITAL COURSE
+Patient presented with chest discomfort and was admitted for evaluation.
+Symptoms settled with medical management. Haemodynamically stable at discharge.
+
+DISCHARGE MEDICATIONS
+- Tab. Aspirin 75 mg PO once daily after food for 30 days
+- Tab. Atorvastatin 40 mg PO once daily at bedtime for 30 days
+- Tab. Metoprolol 25 mg PO twice daily after food for 30 days
+- Tab. Pantoprazole 40 mg PO once daily before food for 14 days
+
+FOLLOW-UP
+- Review in cardiology OPD after 2 weeks
+- Physiotherapy assessment appointment on 12 Oct 2026
+
+INVESTIGATIONS
+- Lipid profile after 4 weeks
+- Fasting blood glucose after 4 weeks
+- ECG to be done before the cardiology review
+
+WOUND CARE
+- Clean the right femoral puncture site daily with sterile saline for 7 days
+
+DIET
+- Follow a low salt diet and limit fluid intake to 1.5 litres per day
+
+ACTIVITY
+- Avoid lifting weights above 5 kg for 4 weeks
+- Walk for 20 minutes daily as tolerated
+
+EMERGENCY WARNING SIGNS
+- If you develop chest pain lasting more than 10 minutes, call emergency services immediately
+- If you notice bleeding or swelling at the puncture site, contact the hospital immediately
+- If you experience breathlessness at rest, go to the nearest emergency department
+
+Signature: Dr. S. Venkatesh (synthetic)

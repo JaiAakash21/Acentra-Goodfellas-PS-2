@@ -1,0 +1,53 @@
+SYNTHETIC DISCHARGE SUMMARY — FOR DEMONSTRATION ONLY
+Meridian General Hospital (synthetic facility)
+
+PATIENT DETAILS
+Patient Name: Karthik Subramanian (synthetic record)
+Synthetic MRN: SYN-ORTH-0002
+Age / Sex: 41 / Male
+Department: Orthopaedics
+Attending Consultant: Dr. P. Lakshmi (synthetic)
+Date of Admission: 2026-09-30
+Date of Discharge: 2026-10-04
+
+DIAGNOSIS
+Primary Diagnosis: Right tibial shaft fracture, internal fixation performed.
+
+HOSPITAL COURSE
+Open reduction and internal fixation was performed. Post-operative recovery
+was uneventful. Patient mobilised with crutches before discharge.
+
+DISCHARGE MEDICATIONS
+- Tab. Paracetamol 650 mg PO three times a day after food for 7 days
+- Tab. Cefuroxime 500 mg PO twice daily after food for 5 days
+- Cap. Calcium with Vitamin D3 PO once daily after food for 60 days
+
+FOLLOW-UP
+- Orthopaedic review in OPD on 18 Oct 2026
+- Referral to physiotherapy for a graded mobilisation programme
+
+INVESTIGATIONS
+- X-ray of the right leg on 18 Oct 2026
+
+WOUND CARE
+- Keep the surgical dressing clean and dry
+- Dressing change every 3 days for 2 weeks at the nearest clinic
+- Suture removal after 14 days
+
+PHYSIOTHERAPY
+- Ankle and knee range of motion exercises twice daily for 6 weeks
+- Partial weight bearing with crutches for 6 weeks
+
+DIET
+- Take a protein rich diet with adequate calcium
+
+ACTIVITY
+- Do not bear full weight on the right leg for 6 weeks
+- Avoid driving until reviewed by the orthopaedic team
+
+EMERGENCY WARNING SIGNS
+- If you develop fever above 101 F, contact the hospital immediately
+- If the wound becomes red, swollen or discharges pus, contact the hospital immediately
+- If you have severe calf pain or sudden breathlessness, go to the nearest emergency department
+
+Signature: Dr. P. Lakshmi (synthetic)
